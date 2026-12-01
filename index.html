@@ -210,7 +210,7 @@
         </div>
 
         <!-- Основна прокручувана область контенту -->
-        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-40 space-y-4">
+        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-32 space-y-4">
             
             <!-- ВКЛАДКА 1: ГОЛОВНА (DASHBOARD) -->
             <section id="tab-dashboard" class="space-y-4">
@@ -397,8 +397,8 @@
 
         </main>
 
-        <!-- Нижня панель навігації iOS (Tab Bar) піднята на 1 см (38px) вище нижнього краю для плашки Netlify -->
-        <nav class="absolute bottom-[38px] inset-x-0 z-30 bg-white/90 dark:bg-[#1C1C1E]/90 ios-glass border-y border-black/10 dark:border-white/10 px-6 pt-2 pb-2.5 shadow-sm">
+        <!-- Нижня панель навігації iOS (Tab Bar) -->
+        <nav class="absolute bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-[#1C1C1E]/90 ios-glass border-t border-black/10 dark:border-white/10 px-6 pt-2 pb-4 sm:pb-6 shadow-sm">
             <div class="flex items-center justify-between relative">
                 
                 <!-- Таб 1: Головна -->
@@ -445,7 +445,7 @@
             <div id="add-modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] opacity-0 bottom-sheet-backdrop"></div>
             
             <!-- Виїжджаюча панель -->
-            <div id="add-modal-panel" class="relative w-full bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[32px] pt-2.5 pb-12 px-5 shadow-2xl translate-y-full bottom-sheet-panel max-h-[92%] flex flex-col">
+            <div id="add-modal-panel" class="relative w-full bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[32px] pt-2.5 pb-10 px-5 shadow-2xl translate-y-full bottom-sheet-panel max-h-[92%] flex flex-col">
                 <!-- Ручка Bottom Sheet -->
                 <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-600 mx-auto mb-3 shrink-0"></div>
 
@@ -589,13 +589,13 @@
 
                 <div>
                     <label class="block text-[13px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">1. Спільний код гаманця (придумайте свій)</label>
-                    <input type="text" id="sync-wallet-code-input" placeholder="Напр., my-family-2026" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2.5 text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
+                    <input type="text" id="sync-wallet-code-input" placeholder="Напр., finoblik-const" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2.5 text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
                 </div>
 
                 <div>
                     <label class="block text-[13px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">2. GitHub для фонових Push (необов’язково)</label>
-                    <input type="text" id="sync-github-repo-input" placeholder="логін/репозиторій (напр. ivan/finoblik)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF] mb-1.5">
-                    <input type="password" id="sync-github-token-input" placeholder="GitHub Token (ghp_...)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-mono focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
+                    <input type="text" id="sync-github-repo-input" placeholder="логін/репозиторій (напр. const33-cris/finoblik)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF] mb-1.5">
+                    <input type="password" id="sync-github-token-input" placeholder="GitHub Token (github_pat_...)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-mono focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
                 </div>
 
                 <div id="sync-custom-config-wrap" class="hidden">
@@ -603,11 +603,7 @@
                     <textarea id="sync-firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] p-3 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-[#007AFF]"></textarea>
                 </div>
 
-                <div id="sync-info-banner" class="rounded-2xl bg-[#007AFF]/10 p-3 text-[13px] text-slate-700 dark:text-neutral-200 leading-snug">
-                    Хмарну базу <strong>Finoblik</strong> підключено. Переконайтеся, що у Firebase → Realtime Database → <strong>Regole</strong> дозволено запис (<code>"auth != null"</code>).
-                </div>
-
-                <div id="sync-info-banner" class="rounded-2xl bg-[#007AFF]/10 p-3 text-[13px] text-slate-700 dark:text-neutral-200 leading-snug">
+                <div class="rounded-2xl bg-[#007AFF]/10 p-3 text-[13px] text-slate-700 dark:text-neutral-200 leading-snug">
                     Дані автоматично зберігаються офлайн і миттєво оновлюються на всіх пристроях при підключенні до мережі.
                 </div>
 
@@ -774,7 +770,6 @@
             };
         }
 
-        // Пошук об'єкта категорії за ID
         function getCategoryById(id) {
             const list = state && state.categories
                 ? [...state.categories.expense, ...state.categories.income]
@@ -783,7 +778,7 @@
         }
 
         // ==========================================
-        // 2. ПОЧАТКОВІ НАЛАШТУВАННЯ БЮДЖЕТІВ (ЧИСТИЙ СТАРТ)
+        // 2. ПОЧАТКОВІ НАЛАШТУВАННЯ БЮДЖЕТІВ
         // ==========================================
         const DEFAULT_BUDGETS = {
             groceries: 8000,
@@ -811,7 +806,7 @@
             currency: 'UAH',
             darkMode: false,
             activeTab: 'dashboard',
-            analyticsMonthOffset: 0, // 0 = поточний місяць, -1 = минулий і т.д.
+            analyticsMonthOffset: 0,
             pickerYear: new Date().getFullYear(),
             modalType: 'expense',
             modalCategoryId: 'groceries',
@@ -820,7 +815,8 @@
             selectedEditorIcon: '🛒',
             selectedEditorColor: '#34C759',
             editingTransactionId: null,
-            editingBudgetCategoryId: null
+            editingBudgetCategoryId: null,
+            updatedAt: 0
         };
 
         function syncEurRateConfig() {
@@ -831,17 +827,16 @@
                 rateLabel.textContent = `1 € = ${validRate.toFixed(2)} ₴`;
             }
         }
-                    localStorage.setItem(NOTIF_PREF_KEY, 'true');
-                    updateNotificationsUI();
-                    showToast('Сповіщення увімкнено');
-                    if (typeof window.registerFcmPushToken === 'function') {
-                        window.registerFcmPushToken();
-                    }
-                    sendSystemNotification(
-                        'Фінанси iOS — Сповіщення активні',
-                        'Ви отримуватимете повідомлення при перевищенні лімітів та нових записах із комп’ютера.'
-                    );
-                } else {
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+                    if (parsed.categories && Array.isArray(parsed.categories.expense) && Array.isArray(parsed.categories.income)) {
+                        state.categories = parsed.categories;
+                    } else {
                         state.categories = cloneDefaultCategories();
                     }
                     state.budgets = parsed.budgets || { ...DEFAULT_BUDGETS };
@@ -1048,7 +1043,6 @@
             document.getElementById('month-income-display').textContent = formatMoney(monthIncome, true);
             document.getElementById('month-expense-display').textContent = formatMoney(monthExpense);
 
-            // Сегментована смуга витрат за категоріями
             const barEl = document.getElementById('quick-spending-bar');
             const legendEl = document.getElementById('quick-spending-legend');
             barEl.innerHTML = '';
@@ -1084,7 +1078,6 @@
                 });
             }
 
-            // Список транзакцій, згрупований за датами
             const container = document.getElementById('transactions-container');
             document.getElementById('tx-count-badge').textContent = `${state.transactions.length} записів`;
 
@@ -1112,14 +1105,12 @@
                 return;
             }
 
-            // Сортуємо за датою та часом (новіші зверху)
             const sortedTx = [...state.transactions].sort((a, b) => {
                 const cmp = b.date.localeCompare(a.date);
                 if (cmp !== 0) return cmp;
                 return (b.time || '').localeCompare(a.time || '');
             });
 
-            // Групуємо за датою
             const groups = {};
             sortedTx.forEach(tx => {
                 if (!groups[tx.date]) groups[tx.date] = [];
@@ -1194,7 +1185,6 @@
             const targetMonthKey = getMonthKey(targetDate);
             document.getElementById('analytics-month-label').textContent = getMonthTitle(targetDate);
 
-            // Підрахунок витрат та доходів обраного місяця по категоріях
             let monthTotalExp = 0;
             let monthTotalInc = 0;
             const expCatTotals = {};
@@ -1215,7 +1205,6 @@
             document.getElementById('analytics-total-expense').textContent = formatMoney(monthTotalExp);
             document.getElementById('analytics-total-income').textContent = formatMoney(monthTotalInc, true);
 
-            // Оновлення картки висновку про доходи та витрати за обраний місяць
             const monthsLocative = [
                 'січні', 'лютому', 'березні', 'квітні', 'травні', 'червні',
                 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'
@@ -1285,7 +1274,6 @@
                 });
             }
 
-            // Рендер структури доходів за категоріями
             const incCatListEl = document.getElementById('analytics-income-categories-list');
             incCatListEl.innerHTML = '';
 
@@ -1319,7 +1307,6 @@
                 });
             }
 
-            // Графік за 6 місяців за реальними транзакціями користувача
             const chartEl = document.getElementById('six-month-chart');
             chartEl.innerHTML = '';
 
@@ -1606,7 +1593,6 @@
                 grid.appendChild(item);
             });
 
-            // Кнопка "+ Додати категорію"
             const addCatBtn = document.createElement('button');
             addCatBtn.type = 'button';
             addCatBtn.className = 'ios-tap p-2 rounded-2xl flex flex-col items-center justify-center gap-1 border border-dashed border-[#007AFF]/50 bg-[#007AFF]/5 text-[#007AFF] hover:bg-[#007AFF]/10 transition-all min-h-[68px]';
@@ -1808,6 +1794,16 @@
             saveState();
             renderAll();
             checkBudgetLimitAlerts(newTx.categoryId);
+
+            if (typeof window.triggerRemotePushAlert === 'function') {
+                const cat = getCategoryById(newTx.categoryId);
+                const isInc = newTx.type === 'income';
+                window.triggerRemotePushAlert(
+                    isInc ? '💰 Новий дохід у гаманці' : '💸 Нова витрата у гаманці',
+                    `${cat.icon} ${cat.name}: ${formatMoney(newTx.amount, isInc)}${newTx.note ? ' (' + newTx.note + ')' : ''}`
+                );
+            }
+
             closeAddModal();
             showToast(state.modalType === 'income' ? 'Дохід додано' : 'Витрату збережено');
         }
@@ -1989,6 +1985,9 @@
                 localStorage.setItem(NOTIF_PREF_KEY, 'true');
                 updateNotificationsUI();
                 showToast('Сповіщення увімкнено');
+                if (typeof window.registerFcmPushToken === 'function') {
+                    window.registerFcmPushToken();
+                }
                 sendSystemNotification(
                     'Фінанси iOS — Сповіщення активні',
                     'Ви отримуватимете повідомлення при перевищенні лімітів та нових записах із комп’ютера.'
@@ -2068,21 +2067,9 @@
                         updatedAlertMap = true;
                     }
                 } else if (alertedMap[alertKey]) {
-            state.transactions.unshift(newTx);
-            saveState();
-            renderAll();
-            checkBudgetLimitAlerts(newTx.categoryId);
-            if (typeof window.triggerRemotePushAlert === 'function') {
-                const cat = getCategoryById(newTx.categoryId);
-                const isInc = newTx.type === 'income';
-                window.triggerRemotePushAlert(
-                    isInc ? '💰 Новий дохід у гаманці' : '💸 Нова витрата у гаманці',
-                    `${cat.icon} ${cat.name}: ${formatMoney(newTx.amount, isInc)}${newTx.note ? ' (' + newTx.note + ')' : ''}`
-                );
-            }
-            closeAddModal();
-            showToast(state.modalType === 'income' ? 'Дохід додано' : 'Витрату збережено');
-        }
+                    delete alertedMap[alertKey];
+                    updatedAlertMap = true;
+                }
             });
 
             if (updatedAlertMap) {
