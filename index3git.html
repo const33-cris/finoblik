@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Фінанси iOS — Особистий облік</title>
+    
+    <!-- Налаштування PWA та іконка для екрана "Додому" на iPhone -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Фінанси">
+    <meta name="theme-color" content="#F2F2F7">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23007AFF'/%3E%3Cstop offset='100%25' stop-color='%235856D6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='url(%23g)'/%3E%3Crect x='34' y='52' width='112' height='76' rx='18' fill='%23ffffff' fill-opacity='0.95'/%3E%3Cpath d='M34 74h112v14H34z' fill='%23007AFF' fill-opacity='0.22'/%3E%3Ccircle cx='122' cy='106' r='8' fill='%2334C759'/%3E%3C/svg%3E">
+    
+    <!-- Шрифт Inter як веб-аналог San Francisco -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            blue: '#007AFF',
+                            green: '#34C759',
+                            red: '#FF3B30',
+                            orange: '#FF9500',
+                            purple: '#AF52DE',
+                            pink: '#FF2D55',
+                            teal: '#5AC8FA',
+                            indigo: '#5856D6',
+                            yellow: '#FFCC00',
+                            lightBg: '#F2F2F7',
+                            lightCard: '#FFFFFF',
+                            darkBg: '#000000',
+                            darkCard: '#1C1C1E',
+                            darkElevated: '#2C2C2E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Приховування смуги прокрутки зі збереженням функціональності */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Плавна анімація iOS Bottom Sheet */
+        .bottom-sheet-backdrop {
+            transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .bottom-sheet-panel {
+            transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+
+        /* Ефект натискання як у нативному iOS */
+        .ios-tap:active {
+            transform: scale(0.97);
+            opacity: 0.85;
+        }
+        .ios-tap {
+            transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
+        }
+
+        /* Скляний ефект навігаційної панелі iOS */
+        .ios-glass {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+
+        /* Анімація прогрес-барів */
+        .progress-fill {
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Рамка iPhone на великих екранах */
+        @media (min-width: 640px) {
+            .iphone-chassis {
+                box-shadow: 
+                    0 0 0 11px #1f1f23,
+                    0 0 0 13px #3a3a40,
+                    0 25px 65px -12px rgba(0, 0, 0, 0.45);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-200 dark:bg-neutral-950 min-h-screen flex items-center justify-center sm:p-6 antialiased selection:bg-blue-500/20">
+
+    <!-- Контейнер iPhone (повноекранний на мобільному, рамка iPhone 15 Pro на десктопі) -->
+    <div id="app-shell" class="relative w-full h-[100dvh] sm:w-[393px] sm:h-[852px] sm:rounded-[52px] bg-[#F2F2F7] dark:bg-black text-slate-900 dark:text-white overflow-hidden flex flex-col iphone-chassis transition-colors duration-300">
+        
+        <!-- iOS Status Bar & Dynamic Island (видимий на десктопі для реалістичності iPhone) -->
+        <div class="hidden sm:flex items-center justify-between px-7 pt-3.5 pb-1.5 text-[15px] font-semibold select-none shrink-0 z-30 bg-[#F2F2F7]/80 dark:bg-black/80 ios-glass">
+            <span id="status-time" class="tracking-tight">23:45</span>
+            <!-- Dynamic Island -->
+            <div class="w-[116px] h-[30px] bg-black rounded-full flex items-center justify-end px-3 border border-white/5 shadow-inner">
+                <div class="w-2.5 h-2.5 rounded-full bg-[#1a1a2e] ring-1 ring-blue-900/40"></div>
+            </div>
+            <!-- Іконки мережі, Wi-Fi, батареї -->
+            <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 18 12" fill="currentColor">
+                    <rect x="0" y="7" width="3" height="5" rx="1"/>
+                    <rect x="4.5" y="5" width="3" height="7" rx="1"/>
+                    <rect x="9" y="2.5" width="3" height="9.5" rx="1"/>
+                    <rect x="13.5" y="0" width="3" height="12" rx="1"/>
+                </svg>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 16 12" fill="currentColor">
+                    <path d="M8 9.6a1.4 1.4 0 100 2.8 1.4 1.4 0 000-2.8zm-3.6-2.1a5.2 5.2 0 017.2 0l1.1-1.2a6.8 6.8 0 00-9.4 0l1.1 1.2zm-2.5-2.6a8.8 8.8 0 0112.2 0l1.1-1.2a10.4 10.4 0 00-14.4 0l1.1 1.2z"/>
+                </svg>
+                <div class="w-5 h-2.5 border border-current rounded-[3.5px] p-[1.5px] flex items-center">
+                    <div class="w-full h-full bg-current rounded-[1.5px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Верхній заголовок (iOS Navigation Bar) -->
+        <header class="px-5 pt-3 sm:pt-1 pb-2.5 flex items-center justify-between shrink-0 z-20 bg-[#F2F2F7]/85 dark:bg-black/85 ios-glass">
+            <div>
+                <p id="header-subtitle" class="text-[14px] font-semibold uppercase tracking-wider text-slate-500 dark:text-neutral-400">Листопад 2026</p>
+                <h1 id="header-title" class="text-[29px] font-bold tracking-tight leading-tight">Гаманець</h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Перемикач валюти (₴ / €) -->
+                <button id="currency-btn" class="ios-tap h-9 px-3 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm text-[15px] font-bold flex items-center gap-1 text-slate-800 dark:text-neutral-100" title="Змінити валюту відображення">
+                    <span id="currency-symbol">₴</span>
+                    <span id="currency-code" class="text-[13px] text-slate-400">UAH</span>
+                </button>
+
+                <!-- Перемикач світлої/темної теми -->
+                <button id="theme-btn" class="ios-tap w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm flex items-center justify-center text-slate-700 dark:text-amber-400" title="Змінити тему">
+                    <svg id="theme-icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                    <svg id="theme-icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                    </svg>
+                </button>
+
+                <!-- Кнопка меню / резервне копіювання та очищення -->
+                <button id="reset-menu-btn" class="ios-tap w-9 h-9 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm flex items-center justify-center text-slate-600 dark:text-neutral-300" title="Резервна копія та налаштування">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Спливаюче iOS контекстне меню (Курс євро, Експорт, Імпорт, Очищення) -->
+        <div id="popover-menu" class="hidden absolute top-[68px] sm:top-[96px] right-5 z-40 w-72 rounded-2xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass shadow-xl border border-black/10 dark:border-white/10 overflow-hidden">
+            <button id="edit-rate-action" class="w-full px-3.5 py-2.5 border-b border-black/5 dark:border-white/10 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-between">
+                <div>
+                    <p class="text-[14px] font-medium text-slate-500 dark:text-neutral-400">Курс євро (натисніть для зміни)</p>
+                    <p id="popover-eur-rate-text" class="text-[16px] font-bold mt-0.5 text-[#007AFF]">1 € = 45.20 ₴</p>
+                </div>
+                <svg class="w-4 h-4 text-[#007AFF] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+            </button>
+            <button id="open-sync-action" class="w-full px-3.5 py-2.5 border-b border-black/5 dark:border-white/10 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-between">
+                <div>
+                    <p class="text-[14px] font-medium text-slate-500 dark:text-neutral-400">Синхронізація пристроїв</p>
+                    <p id="popover-sync-status" class="text-[15px] font-bold mt-0.5 text-slate-700 dark:text-neutral-200">Локально (вимкнено)</p>
+                </div>
+                <span id="popover-sync-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-neutral-600 shrink-0"></span>
+            </button>
+            <button id="toggle-notifications-action" class="w-full px-3.5 py-2.5 border-b border-black/5 dark:border-white/10 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-between">
+                <div>
+                    <p class="text-[14px] font-medium text-slate-500 dark:text-neutral-400">Сповіщення (ліміти та синхро)</p>
+                    <p id="popover-notif-status" class="text-[15px] font-bold mt-0.5 text-slate-700 dark:text-neutral-200">Натисніть, щоб увімкнути</p>
+                </div>
+                <span id="popover-notif-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-neutral-600 shrink-0"></span>
+            </button>
+            <div class="divide-y divide-black/5 dark:divide-white/10">
+                <button id="export-backup-action" class="w-full px-3.5 py-3 text-left text-[17px] font-medium text-slate-800 dark:text-neutral-100 hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between transition-colors">
+                    <span>Експорт копії (.json)</span>
+                    <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </button>
+                <button id="import-backup-action" class="w-full px-3.5 py-3 text-left text-[17px] font-medium text-slate-800 dark:text-neutral-100 hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between transition-colors">
+                    <span>Імпорт резервної копії</span>
+                    <svg class="w-4 h-4 text-[#34C759]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </button>
+                <button id="clear-all-action" class="w-full px-3.5 py-3 text-left text-[17px] font-medium text-[#FF3B30] hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between transition-colors">
+                    <span>Очистити всі дані</span>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                </button>
+            </div>
+            <input type="file" id="import-file-input" accept=".json,application/json" class="hidden">
+        </div>
+
+        <!-- Основна прокручувана область контенту -->
+        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-40 space-y-4">
+            
+            <!-- ВКЛАДКА 1: ГОЛОВНА (DASHBOARD) -->
+            <section id="tab-dashboard" class="space-y-4">
+                
+                <!-- Картка загального балансу -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[15px] font-medium text-slate-500 dark:text-neutral-400">Загальний баланс</span>
+                    </div>
+                    
+                    <div id="total-balance-display" class="text-[37px] font-extrabold tracking-tight mt-1 tabular-nums">
+                        0 ₴
+                    </div>
+
+                    <!-- Доходи та Витрати за поточний місяць -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-4">
+                        <div class="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-[#34C759]/15 text-[#34C759] flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[14px] font-medium text-slate-500 dark:text-neutral-400">Доходи</p>
+                                <p id="month-income-display" class="text-[17px] font-bold text-[#34C759] truncate tabular-nums">+0 ₴</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl bg-[#F2F2F7] dark:bg-[#2C2C2E] p-3 flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-[#FF3B30]/15 text-[#FF3B30] flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[14px] font-medium text-slate-500 dark:text-neutral-400">Витрати</p>
+                                <p id="month-expense-display" class="text-[17px] font-bold text-slate-900 dark:text-white truncate tabular-nums">0 ₴</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Швидкий розподіл витрат за категоріями -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-[17px] font-bold tracking-tight">Витрати за категоріями</h2>
+                        <button onclick="switchTab('analytics')" class="text-[15px] font-semibold text-[#007AFF] ios-tap">Детальніше</button>
+                    </div>
+                    
+                    <!-- Сегментована смуга витрат (Apple Storage Bar style) -->
+                    <div id="quick-spending-bar" class="h-3 w-full rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] overflow-hidden flex gap-0.5 p-0.5">
+                        <!-- Генерується JS -->
+                    </div>
+
+                    <!-- Міні-легенда топ-3 категорій -->
+                    <div id="quick-spending-legend" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[15px]">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+
+                <!-- Список останніх транзакцій -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-[19px] font-bold tracking-tight">Останні операції</h2>
+                        <span id="tx-count-badge" class="text-[15px] font-medium text-slate-500 dark:text-neutral-400">0 записів</span>
+                    </div>
+
+                    <div id="transactions-container" class="space-y-3.5">
+                        <!-- Групи транзакцій генеруються JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ВКЛАДКА 2: АНАЛІТИКА -->
+            <section id="tab-analytics" class="hidden space-y-4">
+                
+                <!-- Селектор місяця -->
+                <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-2 flex items-center justify-between shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <button id="prev-month-btn" class="ios-tap w-9 h-9 rounded-xl flex items-center justify-center text-[#007AFF] hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m15 18-6-6 6-6"/>
+                        </svg>
+                    </button>
+                    <button id="open-month-picker-btn" type="button" class="ios-tap px-3 py-1.5 rounded-xl hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E] flex items-center gap-1.5 transition-colors">
+                        <span id="analytics-month-label" class="text-[17px] font-bold capitalize">Листопад 2026</span>
+                        <svg class="w-4 h-4 text-[#007AFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+                        </svg>
+                    </button>
+                    <button id="next-month-btn" class="ios-tap w-9 h-9 rounded-xl flex items-center justify-center text-[#007AFF] hover:bg-[#F2F2F7] dark:hover:bg-[#2C2C2E]">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Графік порівняння доходів і витрат за 6 місяців -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-[17px] font-bold">Динаміка за 6 місяців</h3>
+                            <p class="text-[14px] text-slate-500 dark:text-neutral-400">Доходи та витрати</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[14px] font-medium">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#34C759]"></span>Дохід</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#FF3B30]"></span>Витрати</span>
+                        </div>
+                    </div>
+
+                    <!-- Контейнер графіка -->
+                    <div id="six-month-chart" class="h-20 flex items-end justify-between gap-2 pt-2 px-1">
+                        <!-- Стовпчики генеруються JS -->
+                    </div>
+                </div>
+
+                <!-- Підсумок співвідношення доходів і витрат за обраний місяць -->
+                <div id="analytics-summary-card" class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06] space-y-2.5">
+                    <div class="flex items-center gap-3">
+                        <div id="analytics-summary-icon" class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-[#2C2C2E] text-slate-500 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                            </svg>
+                        </div>
+                        <p id="analytics-summary-text" class="text-[15px] font-semibold text-slate-800 dark:text-neutral-100 leading-snug">
+                            За обраний місяць операцій ще не зафіксовано.
+                        </p>
+                    </div>
+                    <div id="analytics-summary-balance" class="hidden text-center text-[29px] font-extrabold tracking-tight tabular-nums pt-0.5">
+                        0 ₴
+                    </div>
+                </div>
+
+                <!-- Розбивка витрат за категоріями -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-[17px] font-bold">Структура витрат</h3>
+                        <span id="analytics-total-expense" class="text-[15px] font-bold text-slate-500 dark:text-neutral-400 tabular-nums">0 ₴</span>
+                    </div>
+
+                    <div id="analytics-categories-list" class="space-y-3.5">
+                        <!-- Список категорій витрат генерується JS -->
+                    </div>
+                </div>
+
+                <!-- Розбивка доходів за категоріями -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-[17px] font-bold">Структура доходів</h3>
+                        <span id="analytics-total-income" class="text-[15px] font-bold text-[#34C759] tabular-nums">+0 ₴</span>
+                    </div>
+
+                    <div id="analytics-income-categories-list" class="space-y-3.5">
+                        <!-- Список категорій доходів генерується JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ВКЛАДКА 3: БЮДЖЕТИ / ЛІМІТИ -->
+            <section id="tab-budgets" class="hidden space-y-4">
+                
+                <!-- Загальний статус місячного бюджету -->
+                <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[15px] font-medium text-slate-500 dark:text-neutral-400">Загальний місячний ліміт</span>
+                        <span id="budget-overall-percent" class="text-[15px] font-bold text-[#007AFF]">0%</span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <div id="budget-overall-spent" class="text-[27px] font-extrabold tabular-nums">0 ₴</div>
+                        <div id="budget-overall-total" class="text-[15px] font-medium text-slate-500 dark:text-neutral-400 tabular-nums">з 0 ₴</div>
+                    </div>
+                    <div class="h-2.5 w-full rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] overflow-hidden mt-3">
+                        <div id="budget-overall-bar" class="h-full rounded-full bg-[#007AFF] progress-fill" style="width: 0%"></div>
+                    </div>
+                    <p class="text-[14px] text-slate-500 dark:text-neutral-400 mt-2.5">
+                        Натисніть на будь-яку категорію нижче, щоб змінити місячний ліміт витрат.
+                    </p>
+                </div>
+
+                <!-- Список лімітів по категоріях -->
+                <div id="budgets-list" class="space-y-3">
+                    <!-- Картки бюджетів генеруються JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Нижня панель навігації iOS (Tab Bar) піднята на 1 см (38px) вище нижнього краю для плашки Netlify -->
+        <nav class="absolute bottom-[38px] inset-x-0 z-30 bg-white/90 dark:bg-[#1C1C1E]/90 ios-glass border-y border-black/10 dark:border-white/10 px-6 pt-2 pb-2.5 shadow-sm">
+            <div class="flex items-center justify-between relative">
+                
+                <!-- Таб 1: Головна -->
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn ios-tap flex flex-col items-center gap-0.5 w-20 text-[#007AFF]">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
+                        <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
+                    </svg>
+                    <span class="text-[13px] font-semibold">Головна</span>
+                </button>
+
+                <!-- Центральна кнопка "+" (Floating Action Button) -->
+                <div class="relative -top-4">
+                    <button id="open-add-modal-btn" class="ios-tap w-14 h-14 rounded-full bg-[#007AFF] text-white shadow-lg shadow-blue-500/35 flex items-center justify-center ring-4 ring-[#F2F2F7] dark:ring-black" aria-label="Додати транзакцію">
+                        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14"/><path d="M5 12h14"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Таб 2: Аналітика -->
+                <button onclick="switchTab('analytics')" data-tab="analytics" class="tab-btn ios-tap flex flex-col items-center gap-0.5 w-20 text-slate-400 dark:text-neutral-500">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c0 1.035.84 1.875 1.875 1.875h.75c1.035 0 1.875-.84 1.875-1.875V4.125c0-1.036-.84-1.875-1.875-1.875h-.75zM9.75 8.625c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-.75a1.875 1.875 0 01-1.875-1.875V8.625zM3 13.125c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v6.75c0 1.035-.84 1.875-1.875 1.875h-.75A1.875 1.875 0 013 19.875v-6.75z"/>
+                    </svg>
+                    <span class="text-[13px] font-semibold">Аналітика</span>
+                </button>
+
+                <!-- Таб 3: Бюджети -->
+                <button onclick="switchTab('budgets')" data-tab="budgets" class="tab-btn ios-tap flex flex-col items-center gap-0.5 w-20 text-slate-400 dark:text-neutral-500">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" d="M2.25 13.5a8.25 8.25 0 018.25-8.25.75.75 0 01.75.75v6.75H18a.75.75 0 01.75.75 8.25 8.25 0 01-16.5 0z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd" d="M12.75 3a.75.75 0 01.75-.75 8.25 8.25 0 018.25 8.25.75.75 0 01-.75.75h-7.5a.75.75 0 01-.75-.75V3z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="text-[13px] font-semibold">Бюджети</span>
+                </button>
+
+            </div>
+        </nav>
+
+        <!-- iOS BOTTOM SHEET: ДОДАВАННЯ ТРАНЗАКЦІЇ -->
+        <div id="add-modal" class="hidden absolute inset-0 z-50 flex flex-col justify-end">
+            <!-- Затемнення фону -->
+            <div id="add-modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px] opacity-0 bottom-sheet-backdrop"></div>
+            
+            <!-- Виїжджаюча панель -->
+            <div id="add-modal-panel" class="relative w-full bg-[#F2F2F7] dark:bg-[#1C1C1E] rounded-t-[32px] pt-2.5 pb-12 px-5 shadow-2xl translate-y-full bottom-sheet-panel max-h-[92%] flex flex-col">
+                <!-- Ручка Bottom Sheet -->
+                <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-600 mx-auto mb-3 shrink-0"></div>
+
+                <!-- Заголовок модального вікна -->
+                <div class="flex items-center justify-between mb-3 shrink-0">
+                    <button id="close-add-modal-btn" class="text-[17px] font-medium text-[#007AFF] ios-tap py-1">Скасувати</button>
+                    <h2 id="modal-sheet-title" class="text-[19px] font-bold">Нова операція</h2>
+                    <div class="w-20"></div>
+                </div>
+
+                <!-- iOS Segmented Control (Витрата / Дохід) -->
+                <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-200/80 dark:bg-[#2C2C2E] mb-4 shrink-0">
+                    <button type="button" id="type-expense-btn" class="py-1.5 rounded-lg text-[15px] font-bold bg-white dark:bg-[#3A3A3C] text-slate-900 dark:text-white shadow-sm transition-all">
+                        Витрата
+                    </button>
+                    <button type="button" id="type-income-btn" class="py-1.5 rounded-lg text-[15px] font-bold text-slate-600 dark:text-neutral-400 transition-all">
+                        Дохід
+                    </button>
+                </div>
+
+                <!-- Прокручуваний вміст форми -->
+                <div class="overflow-y-auto no-scrollbar space-y-4 flex-1">
+                    
+                    <!-- Поле вводу суми -->
+                    <div class="rounded-2xl bg-white dark:bg-[#2C2C2E] p-3 text-center shadow-sm">
+                        <p class="text-[14px] font-medium text-slate-400 uppercase tracking-wider mb-0.5">Сума (в гривнях ₴)</p>
+                        <div class="flex items-center justify-center gap-1">
+                            <input 
+                                type="number" 
+                                id="amount-input" 
+                                inputmode="decimal"
+                                placeholder="0" 
+                                class="w-44 text-center text-[37px] font-extrabold bg-transparent focus:outline-none tabular-nums text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-neutral-600"
+                            >
+                            <span class="text-[25px] font-bold text-slate-400">₴</span>
+                        </div>
+                    </div>
+
+                    <!-- Вибір категорії (сітка з іконками) -->
+                    <div>
+                        <div class="flex items-center justify-between px-1 mb-2">
+                            <p class="text-[15px] font-semibold text-slate-500 dark:text-neutral-400">Категорія</p>
+                            <button type="button" id="toggle-manage-categories-btn" class="ios-tap text-[14px] font-bold text-[#007AFF] flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                </svg>
+                                <span id="manage-categories-btn-label">Керувати</span>
+                            </button>
+                        </div>
+                        <div id="modal-categories-grid" class="grid grid-cols-4 gap-2">
+                            <!-- Генерується JS -->
+                        </div>
+                    </div>
+
+                    <!-- Коментар та Дата (iOS Grouped List) -->
+                    <div class="rounded-2xl bg-white dark:bg-[#2C2C2E] divide-y divide-slate-100 dark:divide-white/10 overflow-hidden shadow-sm">
+                        <div class="px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="text-[15px] font-medium text-slate-500 dark:text-neutral-400 w-24 shrink-0">Коментар</span>
+                            <input 
+                                type="text" 
+                                id="note-input" 
+                                placeholder="Напр., Сільпо або Кава" 
+                                class="w-full text-[17px] bg-transparent focus:outline-none text-slate-900 dark:text-white placeholder-slate-400"
+                            >
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center gap-3">
+                            <span class="text-[15px] font-medium text-slate-500 dark:text-neutral-400 w-24 shrink-0">Дата</span>
+                            <input 
+                                type="date" 
+                                id="date-input" 
+                                class="w-full text-[17px] bg-transparent focus:outline-none text-slate-900 dark:text-white"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопка Зберегти -->
+                <button id="save-transaction-btn" class="ios-tap mt-4 w-full py-3.5 rounded-2xl bg-[#007AFF] text-white font-bold text-[19px] shadow-lg shadow-blue-500/25 shrink-0">
+                    Зберегти
+                </button>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: РЕДАГУВАННЯ ЛІМІТУ БЮДЖЕТУ -->
+        <div id="budget-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-5">
+            <div id="budget-modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+            <div class="relative w-full max-w-[330px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass p-5 shadow-2xl border border-black/5 dark:border-white/10 text-center">
+                <h3 id="budget-modal-title" class="text-[19px] font-bold">Ліміт для категорії</h3>
+                <p class="text-[15px] text-slate-500 dark:text-neutral-400 mt-1">Вкажіть максимальну суму витрат на місяць (у ₴)</p>
+                
+                <div class="mt-4 mb-4 rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3 py-2.5 flex items-center justify-center gap-1">
+                    <input type="number" id="budget-limit-input" inputmode="numeric" class="w-36 text-center text-[27px] font-extrabold bg-transparent focus:outline-none tabular-nums">
+                    <span class="text-[21px] font-bold text-slate-400">₴</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="cancel-budget-btn" class="ios-tap py-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#3A3A3C] text-[17px] font-semibold text-slate-700 dark:text-neutral-200">
+                        Скасувати
+                    </button>
+                    <button id="save-budget-btn" class="ios-tap py-2.5 rounded-xl bg-[#007AFF] text-[17px] font-bold text-white">
+                        Оновити
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: РЕДАГУВАННЯ КУРСУ ЄВРО -->
+        <div id="rate-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-5">
+            <div id="rate-modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+            <div class="relative w-full max-w-[330px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass p-5 shadow-2xl border border-black/5 dark:border-white/10 text-center">
+                <h3 class="text-[19px] font-bold">Курс євро (EUR)</h3>
+                <p class="text-[15px] text-slate-500 dark:text-neutral-400 mt-1">Вкажіть скільки гривень коштує 1 €</p>
+                
+                <div class="mt-4 mb-4 rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3 py-2.5 flex items-center justify-center gap-1.5">
+                    <span class="text-[19px] font-bold text-slate-400">1 € =</span>
+                    <input type="number" id="eur-rate-input" step="0.01" inputmode="decimal" class="w-28 text-center text-[27px] font-extrabold bg-transparent focus:outline-none tabular-nums">
+                    <span class="text-[21px] font-bold text-slate-400">₴</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="cancel-rate-btn" class="ios-tap py-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#3A3A3C] text-[17px] font-semibold text-slate-700 dark:text-neutral-200">
+                        Скасувати
+                    </button>
+                    <button id="save-rate-btn" class="ios-tap py-2.5 rounded-xl bg-[#007AFF] text-[17px] font-bold text-white">
+                        Зберегти
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: ХМАРНА СИНХРОНІЗАЦІЯ МІЖ ПРИСТРОЯМИ -->
+        <div id="sync-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-5">
+            <div id="sync-modal-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+            <div class="relative w-full max-w-[350px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass p-5 shadow-2xl border border-black/5 dark:border-white/10 space-y-3.5 max-h-[88%] overflow-y-auto no-scrollbar">
+                <div class="text-center">
+                    <h3 class="text-[19px] font-bold">Синхронізація пристроїв</h3>
+                    <p class="text-[14px] text-slate-500 dark:text-neutral-400 mt-1 leading-snug">
+                        Вкажіть однаковий код гаманця та налаштування бази на телефоні й комп’ютері
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-[13px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">1. Спільний код гаманця (придумайте свій)</label>
+                    <input type="text" id="sync-wallet-code-input" placeholder="Напр., my-family-2026" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2.5 text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
+                </div>
+
+                <div>
+                    <label class="block text-[13px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">2. GitHub для фонових Push (необов’язково)</label>
+                    <input type="text" id="sync-github-repo-input" placeholder="логін/репозиторій (напр. ivan/finoblik)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF] mb-1.5">
+                    <input type="password" id="sync-github-token-input" placeholder="GitHub Token (ghp_...)" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2 text-[14px] font-mono focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
+                </div>
+
+                <div id="sync-custom-config-wrap" class="hidden">
+                    <label class="block text-[13px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">3. Конфігурація хмарної бази (JSON)</label>
+                    <textarea id="sync-firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] p-3 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-[#007AFF]"></textarea>
+                </div>
+
+                <div id="sync-info-banner" class="rounded-2xl bg-[#007AFF]/10 p-3 text-[13px] text-slate-700 dark:text-neutral-200 leading-snug">
+                    Хмарну базу <strong>Finoblik</strong> підключено. Переконайтеся, що у Firebase → Realtime Database → <strong>Regole</strong> дозволено запис (<code>"auth != null"</code>).
+                </div>
+
+                <div id="sync-info-banner" class="rounded-2xl bg-[#007AFF]/10 p-3 text-[13px] text-slate-700 dark:text-neutral-200 leading-snug">
+                    Дані автоматично зберігаються офлайн і миттєво оновлюються на всіх пристроях при підключенні до мережі.
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" id="disable-sync-btn" class="ios-tap py-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#3A3A3C] text-[15px] font-semibold text-[#FF3B30]">
+                        Вимкнути
+                    </button>
+                    <button type="button" id="save-sync-btn" class="ios-tap py-2.5 rounded-xl bg-[#007AFF] text-[16px] font-bold text-white">
+                        Підключити
+                    </button>
+                </div>
+                <button type="button" id="close-sync-modal-btn" class="w-full py-1.5 text-[15px] font-medium text-slate-500 dark:text-neutral-400">
+                    Закрити
+                </button>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: КАЛЕНДАР ВИБОРУ МІСЯЦЯ ТА РОКУ (АНАЛІТИКА) -->
+        <div id="month-picker-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-5">
+            <div id="month-picker-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+            <div class="relative w-full max-w-[340px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass p-5 shadow-2xl border border-black/5 dark:border-white/10">
+                <!-- Перемикач року зверху стрілочками -->
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-black/5 dark:border-white/10">
+                    <button id="picker-prev-year-btn" type="button" class="ios-tap w-10 h-10 rounded-xl bg-[#F2F2F7] dark:bg-[#1C1C1E] flex items-center justify-center text-[#007AFF]">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m15 18-6-6 6-6"/>
+                        </svg>
+                    </button>
+                    <span id="picker-year-label" class="text-[21px] font-extrabold tabular-nums">2026</span>
+                    <button id="picker-next-year-btn" type="button" class="ios-tap w-10 h-10 rounded-xl bg-[#F2F2F7] dark:bg-[#1C1C1E] flex items-center justify-center text-[#007AFF]">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Сітка 12 місяців -->
+                <div id="picker-months-grid" class="grid grid-cols-3 gap-2">
+                    <!-- Генерується JS -->
+                </div>
+
+                <!-- Кнопки дій внизу -->
+                <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-black/5 dark:border-white/10">
+                    <button id="picker-today-btn" type="button" class="ios-tap py-2.5 rounded-xl bg-[#007AFF]/10 text-[15px] font-bold text-[#007AFF]">
+                        Поточний місяць
+                    </button>
+                    <button id="close-month-picker-btn" type="button" class="ios-tap py-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#3A3A3C] text-[15px] font-semibold text-slate-700 dark:text-neutral-200">
+                        Закрити
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: ДОДАВАННЯ / РЕДАГУВАННЯ КАТЕГОРІЇ -->
+        <div id="category-editor-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-5">
+            <div id="category-editor-backdrop" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+            <div class="relative w-full max-w-[340px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass p-5 shadow-2xl border border-black/5 dark:border-white/10 space-y-4">
+                <h3 id="category-editor-title" class="text-[19px] font-bold text-center">Нова категорія</h3>
+                
+                <div>
+                    <label class="block text-[14px] font-semibold text-slate-500 dark:text-neutral-400 mb-1">Назва категорії</label>
+                    <input type="text" id="cat-name-input" placeholder="Напр., Спорт або Податки" class="w-full rounded-2xl bg-[#F2F2F7] dark:bg-[#1C1C1E] px-3.5 py-2.5 text-[17px] font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
+                </div>
+
+                <div>
+                    <label class="block text-[14px] font-semibold text-slate-500 dark:text-neutral-400 mb-1.5">Іконка</label>
+                    <div id="cat-icons-picker" class="grid grid-cols-6 gap-1.5">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[14px] font-semibold text-slate-500 dark:text-neutral-400 mb-1.5">Колір</label>
+                    <div id="cat-colors-picker" class="flex items-center justify-between gap-1.5">
+                        <!-- Генерується JS -->
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" id="cancel-cat-editor-btn" class="ios-tap py-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#3A3A3C] text-[17px] font-semibold text-slate-700 dark:text-neutral-200">
+                        Скасувати
+                    </button>
+                    <button type="button" id="save-cat-editor-btn" class="ios-tap py-2.5 rounded-xl bg-[#007AFF] text-[17px] font-bold text-white">
+                        Зберегти
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS MODAL: ПІДТВЕРДЖЕННЯ ВИДАЛЕННЯ / СКИДАННЯ (замість confirm/alert) -->
+        <div id="confirm-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-6">
+            <div class="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onclick="closeConfirmModal()"></div>
+            <div class="relative w-full max-w-[310px] rounded-3xl bg-white/95 dark:bg-[#2C2C2E]/95 ios-glass overflow-hidden shadow-2xl border border-black/5 dark:border-white/10 text-center">
+                <div class="p-5">
+                    <h3 id="confirm-title" class="text-[19px] font-bold">Підтвердження</h3>
+                    <p id="confirm-message" class="text-[15px] text-slate-500 dark:text-neutral-400 mt-1.5 leading-relaxed">Ви впевнені?</p>
+                </div>
+                <div class="grid grid-cols-2 border-t border-black/10 dark:border-white/10 divide-x divide-black/10 dark:divide-white/10">
+                    <button onclick="closeConfirmModal()" class="py-3 text-[17px] font-medium text-[#007AFF] active:bg-black/5 dark:active:bg-white/5">
+                        Скасувати
+                    </button>
+                    <button id="confirm-accept-btn" class="py-3 text-[17px] font-bold text-[#FF3B30] active:bg-black/5 dark:active:bg-white/5">
+                        Видалити
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- iOS Dynamic Island Toast Сповіщення -->
+        <div id="ios-toast" class="pointer-events-none opacity-0 -translate-y-4 transition-all duration-300 absolute top-3 sm:top-2.5 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 dark:bg-white text-white dark:text-black px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-[15px] font-semibold whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
+            <span id="ios-toast-text">Збережено</span>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. КОНФІГУРАЦІЯ КАТЕГОРІЙ ТА ВАЛЮТ
+        // ==========================================
+        const DEFAULT_EUR_RATE = 45.2;
+
+        const CURRENCIES = {
+            UAH: { symbol: '₴', code: 'UAH', rate: 1, position: 'after' },
+            EUR: { symbol: '€', code: 'EUR', rate: 1 / DEFAULT_EUR_RATE, position: 'before' }
+        };
+
+        const DEFAULT_CATEGORIES = {
+            expense: [
+                { id: 'groceries', name: 'Продукти', color: '#34C759', icon: '🛒' },
+                { id: 'transport', name: 'Транспорт / Авто', color: '#007AFF', icon: '⛽️' },
+                { id: 'cafe', name: 'Кафе та ресторани', color: '#FF9500', icon: '☕️' },
+                { id: 'home', name: 'Комунальні та дім', color: '#5856D6', icon: '🏠' },
+                { id: 'travel', name: 'Подорожі', color: '#5AC8FA', icon: '✈️' },
+                { id: 'health', name: 'Здоров’я', color: '#FF2D55', icon: '❤️' },
+                { id: 'shopping', name: 'Покупки', color: '#AF52DE', icon: '🛍️' },
+                { id: 'other_exp', name: 'Інше', color: '#8E8E93', icon: '📦' }
+            ],
+            income: [
+                { id: 'salary', name: 'Зарплата', color: '#34C759', icon: '💳' },
+                { id: 'freelance', name: 'Фріланс / Проєкти', color: '#007AFF', icon: '💻' },
+                { id: 'gifts', name: 'Подарунки', color: '#FF2D55', icon: '🎁' },
+                { id: 'refund', name: 'Повернення', color: '#FF9500', icon: '↩️' },
+                { id: 'other_inc', name: 'Інше', color: '#5856D6', icon: '✨' }
+            ]
+        };
+
+        const AVAILABLE_ICONS = [
+            '🛒', '⛽️', '☕️', '🏠', '✈️', '❤️',
+            '🛍️', '📦', '💳', '💻', '🎁', '✨',
+            '🍔', '🚕', '💊', '🎬', '📱', '🏋️',
+            '🐾', '🎓', '🛠', '💡', '💰', '📈'
+        ];
+
+        const AVAILABLE_COLORS = [
+            '#34C759', '#007AFF', '#FF9500', '#5856D6',
+            '#5AC8FA', '#FF2D55', '#AF52DE', '#8E8E93'
+        ];
+
+        function cloneDefaultCategories() {
+            return {
+                expense: DEFAULT_CATEGORIES.expense.map(c => ({ ...c })),
+                income: DEFAULT_CATEGORIES.income.map(c => ({ ...c }))
+            };
+        }
+
+        // Пошук об'єкта категорії за ID
+        function getCategoryById(id) {
+            const list = state && state.categories
+                ? [...state.categories.expense, ...state.categories.income]
+                : [...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.income];
+            return list.find(c => c.id === id) || { id: id || 'unknown', name: 'Інше', color: '#8E8E93', icon: '📦' };
+        }
+
+        // ==========================================
+        // 2. ПОЧАТКОВІ НАЛАШТУВАННЯ БЮДЖЕТІВ (ЧИСТИЙ СТАРТ)
+        // ==========================================
+        const DEFAULT_BUDGETS = {
+            groceries: 8000,
+            transport: 4500,
+            cafe: 3000,
+            home: 3500,
+            health: 2000,
+            travel: 5000,
+            shopping: 4000,
+            other_exp: 2000
+        };
+
+        // ==========================================
+        // 3. СТАН ДОДАТКУ (STATE & LOCALSTORAGE)
+        // ==========================================
+        const STORAGE_KEY = 'finance_ios_clean_v1';
+        const NOTIF_PREF_KEY = 'finance_ios_notif_enabled_v1';
+        const NOTIF_ALERTED_KEY = 'finance_ios_budget_alerted_v1';
+
+        let state = {
+            transactions: [],
+            categories: cloneDefaultCategories(),
+            budgets: {},
+            eurRate: DEFAULT_EUR_RATE,
+            currency: 'UAH',
+            darkMode: false,
+            activeTab: 'dashboard',
+            analyticsMonthOffset: 0, // 0 = поточний місяць, -1 = минулий і т.д.
+            pickerYear: new Date().getFullYear(),
+            modalType: 'expense',
+            modalCategoryId: 'groceries',
+            isManagingCategories: false,
+            editingCategoryId: null,
+            selectedEditorIcon: '🛒',
+            selectedEditorColor: '#34C759',
+            editingTransactionId: null,
+            editingBudgetCategoryId: null
+        };
+
+        function syncEurRateConfig() {
+            const validRate = state.eurRate > 0 ? state.eurRate : DEFAULT_EUR_RATE;
+            CURRENCIES.EUR.rate = 1 / validRate;
+            const rateLabel = document.getElementById('popover-eur-rate-text');
+            if (rateLabel) {
+                rateLabel.textContent = `1 € = ${validRate.toFixed(2)} ₴`;
+            }
+        }
+                    localStorage.setItem(NOTIF_PREF_KEY, 'true');
+                    updateNotificationsUI();
+                    showToast('Сповіщення увімкнено');
+                    if (typeof window.registerFcmPushToken === 'function') {
+                        window.registerFcmPushToken();
+                    }
+                    sendSystemNotification(
+                        'Фінанси iOS — Сповіщення активні',
+                        'Ви отримуватимете повідомлення при перевищенні лімітів та нових записах із комп’ютера.'
+                    );
+                } else {
+                        state.categories = cloneDefaultCategories();
+                    }
+                    state.budgets = parsed.budgets || { ...DEFAULT_BUDGETS };
+                    state.eurRate = parsed.eurRate && parsed.eurRate > 0 ? Number(parsed.eurRate) : DEFAULT_EUR_RATE;
+                    state.currency = CURRENCIES[parsed.currency] ? parsed.currency : 'UAH';
+                    state.darkMode = Boolean(parsed.darkMode);
+                    state.updatedAt = parsed.updatedAt || 0;
+                } else {
+                    state.transactions = [];
+                    state.categories = cloneDefaultCategories();
+                    state.budgets = { ...DEFAULT_BUDGETS };
+                    state.eurRate = DEFAULT_EUR_RATE;
+                    state.updatedAt = 0;
+                    saveState();
+                }
+            } catch (e) {
+                state.transactions = [];
+                state.categories = cloneDefaultCategories();
+                state.budgets = { ...DEFAULT_BUDGETS };
+                state.eurRate = DEFAULT_EUR_RATE;
+                state.updatedAt = 0;
+            }
+            syncEurRateConfig();
+        }
+
+        function saveState(skipCloudPush = false) {
+            try {
+                if (!skipCloudPush) {
+                    state.updatedAt = Date.now();
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    transactions: state.transactions,
+                    categories: state.categories,
+                    budgets: state.budgets,
+                    eurRate: state.eurRate,
+                    currency: state.currency,
+                    darkMode: state.darkMode,
+                    updatedAt: state.updatedAt || 0
+                }));
+                if (!skipCloudPush && typeof window.pushStateToCloud === 'function') {
+                    window.pushStateToCloud();
+                }
+            } catch (e) {
+                console.error('Помилка збереження у localStorage:', e);
+            }
+        }
+
+        // ==========================================
+        // 4. ФОРМАТУВАННЯ ЧИСЕЛ ТА ДАТ
+        // ==========================================
+        function formatMoney(amountInUah, showPlus = false) {
+            const curr = CURRENCIES[state.currency] || CURRENCIES.UAH;
+            const converted = Math.abs(amountInUah) * curr.rate;
+            const isWhole = curr.code === 'UAH' || Math.abs(converted - Math.round(converted)) < 0.01;
+            const formattedNum = new Intl.NumberFormat('uk-UA', {
+                minimumFractionDigits: isWhole ? 0 : 2,
+                maximumFractionDigits: isWhole ? 0 : 2
+            }).format(converted);
+
+            const prefix = amountInUah < 0 ? '-' : (showPlus && amountInUah > 0 ? '+' : '');
+            return curr.position === 'before'
+                ? `${prefix}${curr.symbol}${formattedNum}`
+                : `${prefix}${formattedNum} ${curr.symbol}`;
+        }
+
+        function getMonthKey(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        function getMonthTitle(dateObj) {
+            const months = [
+                'Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+                'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'
+            ];
+            return `${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+        }
+
+        function formatGroupDate(dateStr) {
+            const today = new Date();
+            const todayStr = today.toISOString().split('T')[0];
+
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+            if (dateStr === todayStr) return 'Сьогодні';
+            if (dateStr === yesterdayStr) return 'Вчора';
+
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const monthsGenitive = [
+                'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+                'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
+            ];
+            return `${d} ${monthsGenitive[(m || 1) - 1]} ${y}`;
+        }
+
+        // ==========================================
+        // 5. ТЕМА, ВАЛЮТА ТА РЕНДЕР ІНТЕРФЕЙСУ
+        // ==========================================
+        function applyTheme() {
+            const html = document.documentElement;
+            const moonIcon = document.getElementById('theme-icon-moon');
+            const sunIcon = document.getElementById('theme-icon-sun');
+            const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+            if (state.darkMode) {
+                html.classList.add('dark');
+                if (moonIcon) moonIcon.classList.add('hidden');
+                if (sunIcon) sunIcon.classList.remove('hidden');
+                if (themeMeta) themeMeta.setAttribute('content', '#000000');
+            } else {
+                html.classList.remove('dark');
+                if (moonIcon) moonIcon.classList.remove('hidden');
+                if (sunIcon) sunIcon.classList.add('hidden');
+                if (themeMeta) themeMeta.setAttribute('content', '#F2F2F7');
+            }
+        }
+
+        function updateCurrencyButton() {
+            const curr = CURRENCIES[state.currency] || CURRENCIES.UAH;
+            const symEl = document.getElementById('currency-symbol');
+            const codeEl = document.getElementById('currency-code');
+            if (symEl) symEl.textContent = curr.symbol;
+            if (codeEl) codeEl.textContent = curr.code;
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+
+            const sections = {
+                dashboard: document.getElementById('tab-dashboard'),
+                analytics: document.getElementById('tab-analytics'),
+                budgets: document.getElementById('tab-budgets')
+            };
+
+            const titles = {
+                dashboard: 'Гаманець',
+                analytics: 'Аналітика',
+                budgets: 'Бюджети'
+            };
+
+            Object.entries(sections).forEach(([key, el]) => {
+                if (!el) return;
+                if (key === tabName) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('header-title').textContent = titles[tabName] || 'Гаманець';
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.remove('text-slate-400', 'dark:text-neutral-500');
+                    btn.classList.add('text-[#007AFF]');
+                } else {
+                    btn.classList.remove('text-[#007AFF]');
+                    btn.classList.add('text-slate-400', 'dark:text-neutral-500');
+                }
+            });
+
+            const mainScroll = document.getElementById('main-scroll');
+            if (mainScroll) mainScroll.scrollTop = 0;
+
+            if (tabName === 'analytics') renderAnalytics();
+            if (tabName === 'budgets') renderBudgets();
+            if (tabName === 'dashboard') renderDashboard();
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderAnalytics();
+            renderBudgets();
+        }
+
+        // --- РЕНДЕР ГОЛОВНОЇ ВКЛАДКИ ---
+        function renderDashboard() {
+            const currentMonthKey = getMonthKey(new Date());
+
+            let totalBalance = 0;
+            let monthIncome = 0;
+            let monthExpense = 0;
+            const monthCatExpenses = {};
+
+            state.transactions.forEach(tx => {
+                if (tx.type === 'income') {
+                    totalBalance += tx.amount;
+                    if (tx.date.startsWith(currentMonthKey)) {
+                        monthIncome += tx.amount;
+                    }
+                } else {
+                    totalBalance -= tx.amount;
+                    if (tx.date.startsWith(currentMonthKey)) {
+                        monthExpense += tx.amount;
+                        monthCatExpenses[tx.categoryId] = (monthCatExpenses[tx.categoryId] || 0) + tx.amount;
+                    }
+                }
+            });
+
+            document.getElementById('total-balance-display').textContent = formatMoney(totalBalance);
+            document.getElementById('month-income-display').textContent = formatMoney(monthIncome, true);
+            document.getElementById('month-expense-display').textContent = formatMoney(monthExpense);
+
+            // Сегментована смуга витрат за категоріями
+            const barEl = document.getElementById('quick-spending-bar');
+            const legendEl = document.getElementById('quick-spending-legend');
+            barEl.innerHTML = '';
+            legendEl.innerHTML = '';
+
+            const sortedCats = Object.entries(monthCatExpenses)
+                .map(([catId, amount]) => ({ cat: getCategoryById(catId), amount }))
+                .sort((a, b) => b.amount - a.amount);
+
+            if (sortedCats.length === 0 || monthExpense === 0) {
+                barEl.innerHTML = '<div class="w-full h-full rounded-full bg-slate-200/70 dark:bg-neutral-700/70"></div>';
+                legendEl.innerHTML = '<span class="text-slate-400">Витрат за цей місяць ще немає</span>';
+            } else {
+                sortedCats.forEach(({ cat, amount }) => {
+                    const pct = Math.max(4, (amount / monthExpense) * 100);
+                    const seg = document.createElement('div');
+                    seg.className = 'h-full rounded-full transition-all duration-500';
+                    seg.style.width = `${pct}%`;
+                    seg.style.backgroundColor = cat.color;
+                    seg.title = `${cat.name}: ${formatMoney(amount)}`;
+                    barEl.appendChild(seg);
+                });
+
+                sortedCats.slice(0, 3).forEach(({ cat, amount }) => {
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center gap-1.5 text-slate-600 dark:text-neutral-300';
+                    item.innerHTML = `
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${cat.color}"></span>
+                        <span class="font-medium">${cat.name.split(' ')[0]}</span>
+                        <span class="font-bold tabular-nums">${formatMoney(amount)}</span>
+                    `;
+                    legendEl.appendChild(item);
+                });
+            }
+
+            // Список транзакцій, згрупований за датами
+            const container = document.getElementById('transactions-container');
+            document.getElementById('tx-count-badge').textContent = `${state.transactions.length} записів`;
+
+            if (state.transactions.length === 0) {
+                container.innerHTML = `
+                    <div class="rounded-3xl bg-white dark:bg-[#1C1C1E] p-7 text-center shadow-sm border border-black/[0.04] dark:border-white/[0.06]">
+                        <div class="w-14 h-14 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+                                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+                            </svg>
+                        </div>
+                        <p class="text-[19px] font-bold text-slate-900 dark:text-white">Поки що немає записів</p>
+                        <p class="text-[15px] text-slate-500 dark:text-neutral-400 mt-1 max-w-[260px] mx-auto leading-relaxed">
+                            Ваш гаманець готовий до роботи. Додайте перший дохід або витрату, щоб почати облік.
+                        </p>
+                        <button onclick="openAddModal()" class="ios-tap mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#007AFF] text-white text-[15px] font-bold shadow-md shadow-blue-500/20">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 5v14"/><path d="M5 12h14"/>
+                            </svg>
+                            <span>Додати першу операцію</span>
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Сортуємо за датою та часом (новіші зверху)
+            const sortedTx = [...state.transactions].sort((a, b) => {
+                const cmp = b.date.localeCompare(a.date);
+                if (cmp !== 0) return cmp;
+                return (b.time || '').localeCompare(a.time || '');
+            });
+
+            // Групуємо за датою
+            const groups = {};
+            sortedTx.forEach(tx => {
+                if (!groups[tx.date]) groups[tx.date] = [];
+                groups[tx.date].push(tx);
+            });
+
+            container.innerHTML = '';
+            Object.entries(groups).forEach(([dateStr, items]) => {
+                const groupWrapper = document.createElement('div');
+                groupWrapper.className = 'space-y-1.5';
+
+                const dateHeader = document.createElement('p');
+                dateHeader.className = 'text-[15px] font-semibold text-slate-500 dark:text-neutral-400 px-1';
+                dateHeader.textContent = formatGroupDate(dateStr);
+                groupWrapper.appendChild(dateHeader);
+
+                const cardList = document.createElement('div');
+                cardList.className = 'rounded-3xl bg-white dark:bg-[#1C1C1E] divide-y divide-slate-100 dark:divide-white/[0.06] shadow-sm border border-black/[0.04] dark:border-white/[0.06] overflow-hidden';
+
+                items.forEach(tx => {
+                    const cat = getCategoryById(tx.categoryId);
+                    const isIncome = tx.type === 'income';
+                    const subtitle = tx.note ? `${cat.name} • ${tx.note}` : cat.name;
+
+                    const row = document.createElement('div');
+                    row.className = 'px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors group cursor-pointer';
+                    row.onclick = () => openEditModal(tx.id);
+
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background-color: ${cat.color}1A">
+                                ${cat.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[17px] font-semibold text-slate-900 dark:text-white truncate">${tx.note || cat.name}</p>
+                                <p class="text-[14px] text-slate-500 dark:text-neutral-400 truncate">${subtitle}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="text-right mr-0.5">
+                                <p class="text-[17px] font-bold tabular-nums ${isIncome ? 'text-[#34C759]' : 'text-slate-900 dark:text-white'}">
+                                    ${formatMoney(tx.amount, isIncome)}
+                                </p>
+                                <p class="text-[13px] text-slate-400">${tx.time || ''}</p>
+                            </div>
+                            <button onclick="event.stopPropagation(); openEditModal('${tx.id}')" class="ios-tap p-1.5 rounded-xl text-slate-400 hover:text-[#007AFF] dark:text-neutral-500 dark:hover:text-[#007AFF] transition-colors" title="Редагувати запис">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                </svg>
+                            </button>
+                            <button onclick="event.stopPropagation(); requestDeleteTransaction('${tx.id}')" class="ios-tap p-1.5 rounded-xl text-slate-300 hover:text-[#FF3B30] dark:text-neutral-600 dark:hover:text-[#FF3B30] transition-colors" title="Видалити запис">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    cardList.appendChild(row);
+                });
+
+                groupWrapper.appendChild(cardList);
+                container.appendChild(groupWrapper);
+            });
+        }
+
+        // --- РЕНДЕР ВКЛАДКИ АНАЛІТИКА ---
+        function renderAnalytics() {
+            const targetDate = new Date();
+            targetDate.setDate(1);
+            targetDate.setMonth(targetDate.getMonth() + state.analyticsMonthOffset);
+
+            const targetMonthKey = getMonthKey(targetDate);
+            document.getElementById('analytics-month-label').textContent = getMonthTitle(targetDate);
+
+            // Підрахунок витрат та доходів обраного місяця по категоріях
+            let monthTotalExp = 0;
+            let monthTotalInc = 0;
+            const expCatTotals = {};
+            const incCatTotals = {};
+
+            state.transactions.forEach(tx => {
+                if (tx.date.startsWith(targetMonthKey)) {
+                    if (tx.type === 'expense') {
+                        monthTotalExp += tx.amount;
+                        expCatTotals[tx.categoryId] = (expCatTotals[tx.categoryId] || 0) + tx.amount;
+                    } else if (tx.type === 'income') {
+                        monthTotalInc += tx.amount;
+                        incCatTotals[tx.categoryId] = (incCatTotals[tx.categoryId] || 0) + tx.amount;
+                    }
+                }
+            });
+
+            document.getElementById('analytics-total-expense').textContent = formatMoney(monthTotalExp);
+            document.getElementById('analytics-total-income').textContent = formatMoney(monthTotalInc, true);
+
+            // Оновлення картки висновку про доходи та витрати за обраний місяць
+            const monthsLocative = [
+                'січні', 'лютому', 'березні', 'квітні', 'травні', 'червні',
+                'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'
+            ];
+            const monthLocativeName = monthsLocative[targetDate.getMonth()];
+            const summaryIconEl = document.getElementById('analytics-summary-icon');
+            const summaryTextEl = document.getElementById('analytics-summary-text');
+            const summaryBalanceEl = document.getElementById('analytics-summary-balance');
+
+            if (monthTotalInc === 0 && monthTotalExp === 0) {
+                summaryIconEl.className = 'w-10 h-10 rounded-2xl bg-slate-100 dark:bg-[#2C2C2E] text-slate-500 dark:text-neutral-400 flex items-center justify-center shrink-0';
+                summaryIconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`;
+                summaryTextEl.textContent = `У місяці ${monthLocativeName} доходів та витрат ще не зафіксовано.`;
+                summaryBalanceEl.classList.add('hidden');
+            } else if (monthTotalInc > monthTotalExp) {
+                const diff = monthTotalInc - monthTotalExp;
+                summaryIconEl.className = 'w-10 h-10 rounded-2xl bg-[#34C759]/15 text-[#34C759] flex items-center justify-center shrink-0';
+                summaryIconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`;
+                summaryTextEl.textContent = `У місяці ${monthLocativeName} ваші доходи перевищили ваші витрати`;
+                summaryBalanceEl.textContent = formatMoney(diff, true);
+                summaryBalanceEl.className = 'text-center text-[29px] font-extrabold tracking-tight tabular-nums pt-0.5 text-[#34C759]';
+            } else if (monthTotalExp > monthTotalInc) {
+                const diff = monthTotalInc - monthTotalExp;
+                summaryIconEl.className = 'w-10 h-10 rounded-2xl bg-[#FF3B30]/15 text-[#FF3B30] flex items-center justify-center shrink-0';
+                summaryIconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>`;
+                summaryTextEl.textContent = `У місяці ${monthLocativeName} ваші витрати перевищили ваші доходи`;
+                summaryBalanceEl.textContent = formatMoney(diff);
+                summaryBalanceEl.className = 'text-center text-[29px] font-extrabold tracking-tight tabular-nums pt-0.5 text-[#FF3B30]';
+            } else {
+                summaryIconEl.className = 'w-10 h-10 rounded-2xl bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center shrink-0';
+                summaryIconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>`;
+                summaryTextEl.textContent = `У місяці ${monthLocativeName} ваші доходи дорівнюють вашим витратам`;
+                summaryBalanceEl.textContent = formatMoney(0);
+                summaryBalanceEl.className = 'text-center text-[29px] font-extrabold tracking-tight tabular-nums pt-0.5 text-[#34C759]';
+            }
+
+            const catListEl = document.getElementById('analytics-categories-list');
+            catListEl.innerHTML = '';
+
+            const sortedExpCategories = Object.entries(expCatTotals)
+                .map(([catId, amount]) => ({ cat: getCategoryById(catId), amount }))
+                .sort((a, b) => b.amount - a.amount);
+
+            if (sortedExpCategories.length === 0) {
+                catListEl.innerHTML = `
+                    <p class="text-[15px] text-center text-slate-400 py-4">За ${getMonthTitle(targetDate).toLowerCase()} витрат не зафіксовано</p>
+                `;
+            } else {
+                sortedExpCategories.forEach(({ cat, amount }) => {
+                    const pct = monthTotalExp > 0 ? Math.round((amount / monthTotalExp) * 100) : 0;
+                    const item = document.createElement('div');
+                    item.className = 'space-y-1.5';
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between text-[15px]">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">${cat.icon}</span>
+                                <span class="font-bold text-slate-800 dark:text-neutral-100">${cat.name}</span>
+                                <span class="text-slate-400 font-medium">${pct}%</span>
+                            </div>
+                            <span class="font-bold tabular-nums">${formatMoney(amount)}</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] overflow-hidden">
+                            <div class="h-full rounded-full progress-fill" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                        </div>
+                    `;
+                    catListEl.appendChild(item);
+                });
+            }
+
+            // Рендер структури доходів за категоріями
+            const incCatListEl = document.getElementById('analytics-income-categories-list');
+            incCatListEl.innerHTML = '';
+
+            const sortedIncCategories = Object.entries(incCatTotals)
+                .map(([catId, amount]) => ({ cat: getCategoryById(catId), amount }))
+                .sort((a, b) => b.amount - a.amount);
+
+            if (sortedIncCategories.length === 0) {
+                incCatListEl.innerHTML = `
+                    <p class="text-[15px] text-center text-slate-400 py-4">За ${getMonthTitle(targetDate).toLowerCase()} доходів не зафіксовано</p>
+                `;
+            } else {
+                sortedIncCategories.forEach(({ cat, amount }) => {
+                    const pct = monthTotalInc > 0 ? Math.round((amount / monthTotalInc) * 100) : 0;
+                    const item = document.createElement('div');
+                    item.className = 'space-y-1.5';
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between text-[15px]">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">${cat.icon}</span>
+                                <span class="font-bold text-slate-800 dark:text-neutral-100">${cat.name}</span>
+                                <span class="text-slate-400 font-medium">${pct}%</span>
+                            </div>
+                            <span class="font-bold text-[#34C759] tabular-nums">${formatMoney(amount, true)}</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] overflow-hidden">
+                            <div class="h-full rounded-full progress-fill" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                        </div>
+                    `;
+                    incCatListEl.appendChild(item);
+                });
+            }
+
+            // Графік за 6 місяців за реальними транзакціями користувача
+            const chartEl = document.getElementById('six-month-chart');
+            chartEl.innerHTML = '';
+
+            const monthsData = [];
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(1);
+                d.setMonth(d.getMonth() + state.analyticsMonthOffset - i);
+                const mKey = getMonthKey(d);
+                const shortNames = ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'];
+
+                let inc = 0;
+                let exp = 0;
+                state.transactions.forEach(tx => {
+                    if (tx.date.startsWith(mKey)) {
+                        if (tx.type === 'income') inc += tx.amount;
+                        else exp += tx.amount;
+                    }
+                });
+
+                monthsData.push({
+                    label: shortNames[d.getMonth()],
+                    income: inc,
+                    expense: exp,
+                    isCurrent: i === 0
+                });
+            }
+
+            const maxVal = Math.max(1000, ...monthsData.map(m => Math.max(m.income, m.expense)));
+
+            monthsData.forEach(m => {
+                const incHeight = m.income > 0 ? Math.max(6, Math.round((m.income / maxVal) * 100)) : 4;
+                const expHeight = m.expense > 0 ? Math.max(6, Math.round((m.expense / maxVal) * 100)) : 4;
+
+                const col = document.createElement('div');
+                col.className = 'flex-1 flex flex-col items-center gap-1.5 h-full justify-end';
+                col.innerHTML = `
+                    <div class="w-full flex items-end justify-center gap-1 h-12">
+                        <div class="w-2.5 rounded-t-md bg-[#34C759] transition-all duration-500 ${m.income === 0 ? 'opacity-20' : ''}" style="height: ${incHeight}%" title="Дохід: ${formatMoney(m.income)}"></div>
+                        <div class="w-2.5 rounded-t-md bg-[#FF3B30] transition-all duration-500 ${m.expense === 0 ? 'opacity-20' : ''}" style="height: ${expHeight}%" title="Витрати: ${formatMoney(m.expense)}"></div>
+                    </div>
+                    <span class="text-[13px] font-semibold ${m.isCurrent ? 'text-[#007AFF] font-bold' : 'text-slate-400'}">${m.label}</span>
+                `;
+                chartEl.appendChild(col);
+            });
+        }
+
+        // --- РЕНДЕР ВКЛАДКИ БЮДЖЕТИ ---
+        function renderBudgets() {
+            const currentMonthKey = getMonthKey(new Date());
+            const spentByCat = {};
+
+            state.transactions.forEach(tx => {
+                if (tx.type === 'expense' && tx.date.startsWith(currentMonthKey)) {
+                    spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + tx.amount;
+                }
+            });
+
+            let totalLimit = 0;
+            let totalSpent = 0;
+
+            const listEl = document.getElementById('budgets-list');
+            listEl.innerHTML = '';
+
+            state.categories.expense.forEach(cat => {
+                const limit = state.budgets[cat.id] || 0;
+                const spent = spentByCat[cat.id] || 0;
+                totalLimit += limit;
+                totalSpent += spent;
+
+                const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+                const isOver = limit > 0 && spent > limit;
+                const isWarning = !isOver && pct >= 80;
+
+                const barColor = isOver ? '#FF3B30' : (isWarning ? '#FF9500' : cat.color);
+                const statusText = isOver
+                    ? `Перевищено на ${formatMoney(spent - limit)}`
+                    : `Залишилось ${formatMoney(Math.max(0, limit - spent))}`;
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'ios-tap w-full text-left rounded-3xl bg-white dark:bg-[#1C1C1E] p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.06] block';
+                card.onclick = () => openBudgetModal(cat.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 mb-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background-color: ${cat.color}1A">
+                                ${cat.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[17px] font-bold text-slate-900 dark:text-white truncate">${cat.name}</p>
+                                <p class="text-[14px] font-medium ${isOver ? 'text-[#FF3B30]' : 'text-slate-500 dark:text-neutral-400'}">${statusText}</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-[15px] font-bold tabular-nums">${formatMoney(spent)}</p>
+                            <p class="text-[14px] text-slate-400 tabular-nums">з ${formatMoney(limit)}</p>
+                        </div>
+                    </div>
+                    <div class="h-2 w-full rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] overflow-hidden">
+                        <div class="h-full rounded-full progress-fill" style="width: ${pct}%; background-color: ${barColor}"></div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            const overallPct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
+            const overallBar = document.getElementById('budget-overall-bar');
+            document.getElementById('budget-overall-percent').textContent = `${overallPct}%`;
+            document.getElementById('budget-overall-spent').textContent = formatMoney(totalSpent);
+            document.getElementById('budget-overall-total').textContent = `з ${formatMoney(totalLimit)}`;
+            overallBar.style.width = `${Math.min(100, overallPct)}%`;
+            overallBar.style.backgroundColor = overallPct > 100 ? '#FF3B30' : (overallPct >= 80 ? '#FF9500' : '#007AFF');
+        }
+
+        // ==========================================
+        // 7. МОДАЛЬНЕ ВІКНО ДОДАВАННЯ ТА РЕДАГУВАННЯ ТРАНЗАКЦІЇ
+        // ==========================================
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            const backdrop = document.getElementById('add-modal-backdrop');
+            const panel = document.getElementById('add-modal-panel');
+
+            state.editingTransactionId = null;
+            state.isManagingCategories = false;
+            state.modalType = 'expense';
+            const expCats = state.categories.expense;
+            state.modalCategoryId = expCats.length > 0 ? expCats[0].id : '';
+
+            document.getElementById('modal-sheet-title').textContent = 'Нова операція';
+            document.getElementById('save-transaction-btn').textContent = 'Зберегти';
+            document.getElementById('manage-categories-btn-label').textContent = 'Керувати';
+            document.getElementById('amount-input').value = '';
+            document.getElementById('note-input').value = '';
+            document.getElementById('date-input').value = new Date().toISOString().split('T')[0];
+
+            updateModalTypeUI();
+            renderModalCategories();
+
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-full');
+            });
+
+            setTimeout(() => {
+                document.getElementById('amount-input').focus();
+            }, 320);
+        }
+
+        function openEditModal(txId) {
+            const tx = state.transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            const modal = document.getElementById('add-modal');
+            const backdrop = document.getElementById('add-modal-backdrop');
+            const panel = document.getElementById('add-modal-panel');
+
+            state.editingTransactionId = tx.id;
+            state.isManagingCategories = false;
+            state.modalType = tx.type || 'expense';
+            state.modalCategoryId = tx.categoryId;
+
+            document.getElementById('modal-sheet-title').textContent = 'Редагувати запис';
+            document.getElementById('save-transaction-btn').textContent = 'Зберегти зміни';
+            document.getElementById('manage-categories-btn-label').textContent = 'Керувати';
+            document.getElementById('amount-input').value = tx.amount;
+            document.getElementById('note-input').value = tx.note || '';
+            document.getElementById('date-input').value = tx.date || new Date().toISOString().split('T')[0];
+
+            updateModalTypeUI();
+            renderModalCategories();
+
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-full');
+            });
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            const backdrop = document.getElementById('add-modal-backdrop');
+            const panel = document.getElementById('add-modal-panel');
+
+            backdrop.classList.add('opacity-0');
+            panel.classList.add('translate-y-full');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                state.editingTransactionId = null;
+                state.isManagingCategories = false;
+            }, 320);
+        }
+
+        function setModalType(type) {
+            state.modalType = type;
+            const list = state.categories[type] || [];
+            state.modalCategoryId = list.length > 0 ? list[0].id : '';
+            updateModalTypeUI();
+            renderModalCategories();
+        }
+
+        function updateModalTypeUI() {
+            const expBtn = document.getElementById('type-expense-btn');
+            const incBtn = document.getElementById('type-income-btn');
+
+            if (state.modalType === 'expense') {
+                expBtn.className = 'py-1.5 rounded-lg text-[15px] font-bold bg-white dark:bg-[#3A3A3C] text-slate-900 dark:text-white shadow-sm transition-all';
+                incBtn.className = 'py-1.5 rounded-lg text-[15px] font-bold text-slate-600 dark:text-neutral-400 transition-all';
+            } else {
+                incBtn.className = 'py-1.5 rounded-lg text-[15px] font-bold bg-white dark:bg-[#3A3A3C] text-[#34C759] shadow-sm transition-all';
+                expBtn.className = 'py-1.5 rounded-lg text-[15px] font-bold text-slate-600 dark:text-neutral-400 transition-all';
+            }
+        }
+
+        function renderModalCategories() {
+            const grid = document.getElementById('modal-categories-grid');
+            const manageLabel = document.getElementById('manage-categories-btn-label');
+            if (manageLabel) {
+                manageLabel.textContent = state.isManagingCategories ? 'Готово' : 'Керувати';
+            }
+            grid.innerHTML = '';
+
+            const currentList = state.categories[state.modalType] || [];
+
+            currentList.forEach(cat => {
+                const isSelected = state.modalCategoryId === cat.id;
+                const item = document.createElement('div');
+                item.className = 'relative';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `ios-tap w-full p-2 rounded-2xl flex flex-col items-center gap-1 border transition-all ${
+                    isSelected && !state.isManagingCategories
+                        ? 'bg-white dark:bg-[#2C2C2E] border-[#007AFF] ring-2 ring-[#007AFF]/20 shadow-sm'
+                        : state.isManagingCategories
+                            ? 'bg-white dark:bg-[#2C2C2E] border-dashed border-slate-300 dark:border-neutral-600'
+                            : 'bg-white/60 dark:bg-[#2C2C2E]/60 border-transparent opacity-80 hover:opacity-100'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-2xl">${cat.icon}</span>
+                    <span class="text-[13px] font-semibold text-slate-700 dark:text-neutral-200 truncate w-full text-center">${cat.name.split(' ')[0]}</span>
+                `;
+
+                btn.onclick = () => {
+                    if (state.isManagingCategories) {
+                        openCategoryEditor(cat.id);
+                    } else {
+                        state.modalCategoryId = cat.id;
+                        renderModalCategories();
+                    }
+                };
+                item.appendChild(btn);
+
+                if (state.isManagingCategories) {
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Видалити категорію';
+                    delBtn.className = 'ios-tap absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#FF3B30] text-white shadow-md flex items-center justify-center z-10';
+                    delBtn.innerHTML = `
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                        </svg>
+                    `;
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        requestDeleteCategory(cat.id);
+                    };
+                    item.appendChild(delBtn);
+
+                    const editBadge = document.createElement('span');
+                    editBadge.className = 'pointer-events-none absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-[#007AFF] text-white shadow-md flex items-center justify-center z-10';
+                    editBadge.innerHTML = `
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                        </svg>
+                    `;
+                    item.appendChild(editBadge);
+                }
+
+                grid.appendChild(item);
+            });
+
+            // Кнопка "+ Додати категорію"
+            const addCatBtn = document.createElement('button');
+            addCatBtn.type = 'button';
+            addCatBtn.className = 'ios-tap p-2 rounded-2xl flex flex-col items-center justify-center gap-1 border border-dashed border-[#007AFF]/50 bg-[#007AFF]/5 text-[#007AFF] hover:bg-[#007AFF]/10 transition-all min-h-[68px]';
+            addCatBtn.innerHTML = `
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+                <span class="text-[13px] font-bold">Нова</span>
+            `;
+            addCatBtn.onclick = () => openCategoryEditor(null);
+            grid.appendChild(addCatBtn);
+        }
+
+        function openCategoryEditor(categoryId = null) {
+            state.editingCategoryId = categoryId;
+            const modal = document.getElementById('category-editor-modal');
+            const titleEl = document.getElementById('category-editor-title');
+            const nameInput = document.getElementById('cat-name-input');
+
+            if (categoryId) {
+                const existing = (state.categories[state.modalType] || []).find(c => c.id === categoryId);
+                if (!existing) return;
+                titleEl.textContent = 'Редагувати категорію';
+                nameInput.value = existing.name;
+                state.selectedEditorIcon = existing.icon || AVAILABLE_ICONS[0];
+                state.selectedEditorColor = existing.color || AVAILABLE_COLORS[0];
+            } else {
+                titleEl.textContent = 'Нова категорія';
+                nameInput.value = '';
+                state.selectedEditorIcon = AVAILABLE_ICONS[0];
+                state.selectedEditorColor = AVAILABLE_COLORS[0];
+            }
+
+            renderCategoryEditorPickers();
+            modal.classList.remove('hidden');
+            setTimeout(() => nameInput.focus(), 100);
+        }
+
+        function closeCategoryEditor() {
+            state.editingCategoryId = null;
+            document.getElementById('category-editor-modal').classList.add('hidden');
+        }
+
+        function renderCategoryEditorPickers() {
+            const iconsGrid = document.getElementById('cat-icons-picker');
+            iconsGrid.innerHTML = '';
+            AVAILABLE_ICONS.forEach(icon => {
+                const isSelected = state.selectedEditorIcon === icon;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = icon;
+                btn.className = `ios-tap h-10 rounded-xl text-xl flex items-center justify-center transition-all ${
+                    isSelected
+                        ? 'bg-[#007AFF]/15 ring-2 ring-[#007AFF]'
+                        : 'bg-[#F2F2F7] dark:bg-[#1C1C1E]'
+                }`;
+                btn.onclick = () => {
+                    state.selectedEditorIcon = icon;
+                    renderCategoryEditorPickers();
+                };
+                iconsGrid.appendChild(btn);
+            });
+
+            const colorsRow = document.getElementById('cat-colors-picker');
+            colorsRow.innerHTML = '';
+            AVAILABLE_COLORS.forEach(color => {
+                const isSelected = state.selectedEditorColor === color;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `ios-tap w-8 h-8 rounded-full transition-transform ${
+                    isSelected ? 'scale-110 ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#2C2C2E]' : ''
+                }`;
+                btn.style.backgroundColor = color;
+                btn.onclick = () => {
+                    state.selectedEditorColor = color;
+                    renderCategoryEditorPickers();
+                };
+                colorsRow.appendChild(btn);
+            });
+        }
+
+        function saveCategoryFromEditor() {
+            const nameVal = document.getElementById('cat-name-input').value.trim();
+            if (!nameVal) {
+                showToast('Введіть назву категорії');
+                document.getElementById('cat-name-input').focus();
+                return;
+            }
+
+            const list = state.categories[state.modalType];
+            if (state.editingCategoryId) {
+                const idx = list.findIndex(c => c.id === state.editingCategoryId);
+                if (idx !== -1) {
+                    list[idx] = {
+                        ...list[idx],
+                        name: nameVal,
+                        icon: state.selectedEditorIcon,
+                        color: state.selectedEditorColor
+                    };
+                }
+                showToast('Категорію оновлено');
+            } else {
+                const newId = 'cat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+                list.push({
+                    id: newId,
+                    name: nameVal,
+                    icon: state.selectedEditorIcon,
+                    color: state.selectedEditorColor
+                });
+                if (state.modalType === 'expense' && state.budgets[newId] === undefined) {
+                    state.budgets[newId] = 0;
+                }
+                state.modalCategoryId = newId;
+                showToast('Категорію додано');
+            }
+
+            saveState();
+            renderModalCategories();
+            renderAll();
+            closeCategoryEditor();
+        }
+
+        function requestDeleteCategory(categoryId) {
+            const list = state.categories[state.modalType] || [];
+            if (list.length <= 1) {
+                showToast('Має залишитись хоча б 1 категорія');
+                return;
+            }
+            const cat = getCategoryById(categoryId);
+            openConfirmModal(
+                `Видалити «${cat.name}»?`,
+                'Категорію буде видалено зі списку вибору. Існуючі записи в історії збережуться.',
+                'Видалити',
+                () => {
+                    state.categories[state.modalType] = list.filter(c => c.id !== categoryId);
+                    if (state.budgets[categoryId] !== undefined) {
+                        delete state.budgets[categoryId];
+                    }
+                    if (state.modalCategoryId === categoryId) {
+                        state.modalCategoryId = state.categories[state.modalType][0]?.id || '';
+                    }
+                    saveState();
+                    renderModalCategories();
+                    renderAll();
+                    showToast('Категорію видалено');
+                }
+            );
+        }
+
+        function saveTransaction() {
+            const amountVal = parseFloat(document.getElementById('amount-input').value);
+            if (!amountVal || amountVal <= 0) {
+                showToast('Введіть коректну суму');
+                document.getElementById('amount-input').focus();
+                return;
+            }
+            if (!state.modalCategoryId) {
+                showToast('Оберіть категорію');
+                return;
+            }
+
+            const noteVal = document.getElementById('note-input').value.trim();
+            const dateVal = document.getElementById('date-input').value || new Date().toISOString().split('T')[0];
+            const roundedAmount = Math.round(amountVal * 100) / 100;
+
+            if (state.editingTransactionId) {
+                const idx = state.transactions.findIndex(t => t.id === state.editingTransactionId);
+                if (idx !== -1) {
+                    state.transactions[idx] = {
+                        ...state.transactions[idx],
+                        type: state.modalType,
+                        amount: roundedAmount,
+                        categoryId: state.modalCategoryId,
+                        note: noteVal,
+                        date: dateVal
+                    };
+                    saveState();
+                    renderAll();
+                    closeAddModal();
+                    showToast('Запис оновлено');
+                    return;
+                }
+            }
+
+            const now = new Date();
+            const timeVal = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const newTx = {
+                id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                type: state.modalType,
+                amount: roundedAmount,
+                categoryId: state.modalCategoryId,
+                note: noteVal,
+                date: dateVal,
+                time: timeVal
+            };
+
+            state.transactions.unshift(newTx);
+            saveState();
+            renderAll();
+            checkBudgetLimitAlerts(newTx.categoryId);
+            closeAddModal();
+            showToast(state.modalType === 'income' ? 'Дохід додано' : 'Витрату збережено');
+        }
+
+        // ==========================================
+        // 8. ДОПОМІЖНІ МОДАЛЬНІ ВІКНА (БЮДЖЕТ, КУРС, КАЛЕНДАР, ПІДТВЕРДЖЕННЯ)
+        // ==========================================
+        let pendingConfirmCallback = null;
+
+        function openConfirmModal(title, message, acceptLabel, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-accept-btn').textContent = acceptLabel || 'Видалити';
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmCallback = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function requestDeleteTransaction(txId) {
+            const tx = state.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            const cat = getCategoryById(tx.categoryId);
+            openConfirmModal(
+                'Видалити операцію?',
+                `Запис «${tx.note || cat.name}» на суму ${formatMoney(tx.amount)} буде видалено назавжди.`,
+                'Видалити',
+                () => {
+                    state.transactions = state.transactions.filter(t => t.id !== txId);
+                    saveState();
+                    renderAll();
+                    showToast('Запис видалено');
+                }
+            );
+        }
+
+        function openBudgetModal(categoryId) {
+            const cat = getCategoryById(categoryId);
+            state.editingBudgetCategoryId = categoryId;
+            document.getElementById('budget-modal-title').textContent = `${cat.icon} ${cat.name}`;
+            document.getElementById('budget-limit-input').value = state.budgets[categoryId] || 0;
+            document.getElementById('budget-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('budget-limit-input').focus(), 100);
+        }
+
+        function closeBudgetModal() {
+            state.editingBudgetCategoryId = null;
+            document.getElementById('budget-modal').classList.add('hidden');
+        }
+
+        function openRateModal() {
+            document.getElementById('eur-rate-input').value = state.eurRate;
+            document.getElementById('rate-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('eur-rate-input').focus(), 100);
+        }
+
+        function closeRateModal() {
+            document.getElementById('rate-modal').classList.add('hidden');
+        }
+
+        function openMonthPicker() {
+            const targetDate = new Date();
+            targetDate.setDate(1);
+            targetDate.setMonth(targetDate.getMonth() + state.analyticsMonthOffset);
+            state.pickerYear = targetDate.getFullYear();
+            renderMonthPicker();
+            document.getElementById('month-picker-modal').classList.remove('hidden');
+        }
+
+        function closeMonthPicker() {
+            document.getElementById('month-picker-modal').classList.add('hidden');
+        }
+
+        function renderMonthPicker() {
+            document.getElementById('picker-year-label').textContent = state.pickerYear;
+            const grid = document.getElementById('picker-months-grid');
+            grid.innerHTML = '';
+
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            const targetDate = new Date();
+            targetDate.setDate(1);
+            targetDate.setMonth(targetDate.getMonth() + state.analyticsMonthOffset);
+            const selectedYear = targetDate.getFullYear();
+            const selectedMonth = targetDate.getMonth();
+
+            const monthNames = [
+                'Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+                'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'
+            ];
+
+            monthNames.forEach((name, idx) => {
+                const isSelected = state.pickerYear === selectedYear && idx === selectedMonth;
+                const isThisMonth = state.pickerYear === currentYear && idx === currentMonth;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = name;
+                btn.className = `ios-tap py-2.5 px-2 rounded-xl text-[15px] font-semibold transition-all ${
+                    isSelected
+                        ? 'bg-[#007AFF] text-white shadow-sm'
+                        : isThisMonth
+                            ? 'bg-[#007AFF]/10 text-[#007AFF] font-bold'
+                            : 'bg-[#F2F2F7] dark:bg-[#1C1C1E] text-slate-700 dark:text-neutral-200 hover:bg-slate-200/70 dark:hover:bg-neutral-800'
+                }`;
+
+                btn.onclick = () => {
+                    state.analyticsMonthOffset = (state.pickerYear - currentYear) * 12 + (idx - currentMonth);
+                    renderAnalytics();
+                    closeMonthPicker();
+                };
+
+                grid.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // 9. СПОВІЩЕННЯ (iOS TOAST ТА WEB PUSH / PWA)
+        // ==========================================
+        let toastTimer;
+
+        function isNotificationsEnabled() {
+            return ('Notification' in window) &&
+                Notification.permission === 'granted' &&
+                localStorage.getItem(NOTIF_PREF_KEY) === 'true';
+        }
+
+        function updateNotificationsUI() {
+            const statusEl = document.getElementById('popover-notif-status');
+            const dotEl = document.getElementById('popover-notif-dot');
+            if (!statusEl || !dotEl) return;
+
+            if (!('Notification' in window)) {
+                statusEl.textContent = 'Не підтримується браузером';
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-neutral-600 shrink-0';
+                return;
+            }
+
+            if (Notification.permission === 'denied') {
+                statusEl.textContent = 'Заблоковано в налаштуваннях';
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-[#FF3B30] shrink-0';
+                return;
+            }
+
+            if (isNotificationsEnabled()) {
+                statusEl.textContent = 'Увімкнено';
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-[#34C759] shrink-0';
+            } else {
+                statusEl.textContent = 'Вимкнено (натисніть)';
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+            }
+        }
+
+        async function toggleSystemNotifications() {
+            if (!('Notification' in window)) {
+                showToast('Додайте сайт на екран iPhone для сповіщень');
+                return;
+            }
+
+            if (isNotificationsEnabled()) {
+                localStorage.setItem(NOTIF_PREF_KEY, 'false');
+                updateNotificationsUI();
+                showToast('Сповіщення вимкнено');
+                return;
+            }
+
+            if (Notification.permission === 'denied') {
+                showToast('Дозвольте сповіщення у налаштуваннях iPhone');
+                return;
+            }
+
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                localStorage.setItem(NOTIF_PREF_KEY, 'true');
+                updateNotificationsUI();
+                showToast('Сповіщення увімкнено');
+                sendSystemNotification(
+                    'Фінанси iOS — Сповіщення активні',
+                    'Ви отримуватимете повідомлення при перевищенні лімітів та нових записах із комп’ютера.'
+                );
+            } else {
+                updateNotificationsUI();
+                showToast('Дозвіл на сповіщення не надано');
+            }
+        }
+
+        async function sendSystemNotification(title, body, tag = 'finance-ios-alert') {
+            if (!isNotificationsEnabled()) return;
+            const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Crect x='34' y='52' width='112' height='76' rx='18' fill='%23ffffff'/%3E%3C/svg%3E";
+
+            try {
+                if ('serviceWorker' in navigator) {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    if (reg && reg.showNotification) {
+                        await reg.showNotification(title, {
+                            body,
+                            icon: iconSvg,
+                            badge: iconSvg,
+                            tag,
+                            renotify: true
+                        });
+                        return;
+                    }
+                }
+                new Notification(title, { body, icon: iconSvg, tag });
+            } catch (e) {
+                console.warn('Не вдалося показати системне сповіщення:', e);
+            }
+        }
+
+        function checkBudgetLimitAlerts(onlyCategoryId = null) {
+            if (!isNotificationsEnabled()) return;
+            const currentMonthKey = getMonthKey(new Date());
+            const spentByCat = {};
+
+            state.transactions.forEach(tx => {
+                if (tx.type === 'expense' && tx.date.startsWith(currentMonthKey)) {
+                    spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + tx.amount;
+                }
+            });
+
+            let alertedMap = {};
+            try {
+                alertedMap = JSON.parse(localStorage.getItem(NOTIF_ALERTED_KEY)) || {};
+            } catch (e) {}
+
+            const catsToCheck = onlyCategoryId
+                ? state.categories.expense.filter(c => c.id === onlyCategoryId)
+                : state.categories.expense;
+
+            let updatedAlertMap = false;
+
+            catsToCheck.forEach(cat => {
+                const limit = state.budgets[cat.id] || 0;
+                const spent = spentByCat[cat.id] || 0;
+                const alertKey = `${currentMonthKey}_${cat.id}`;
+
+                if (limit > 0 && spent > limit) {
+                    if (!alertedMap[alertKey]) {
+                        const overAmount = formatMoney(spent - limit);
+                        sendSystemNotification(
+                            `⚠️ Перевищено ліміт: ${cat.icon} ${cat.name}`,
+                            `Витрачено ${formatMoney(spent)} із ${formatMoney(limit)} (перевищення на ${overAmount}).`,
+                            `budget-over-${cat.id}`
+                        );
+                        if (typeof window.triggerRemotePushAlert === 'function') {
+                            window.triggerRemotePushAlert(
+                                `⚠️ Перевищено ліміт: ${cat.icon} ${cat.name}`,
+                                `Витрачено ${formatMoney(spent)} із ${formatMoney(limit)} (перевищення на ${overAmount}).`
+                            );
+                        }
+                        alertedMap[alertKey] = true;
+                        updatedAlertMap = true;
+                    }
+                } else if (alertedMap[alertKey]) {
+            state.transactions.unshift(newTx);
+            saveState();
+            renderAll();
+            checkBudgetLimitAlerts(newTx.categoryId);
+            if (typeof window.triggerRemotePushAlert === 'function') {
+                const cat = getCategoryById(newTx.categoryId);
+                const isInc = newTx.type === 'income';
+                window.triggerRemotePushAlert(
+                    isInc ? '💰 Новий дохід у гаманці' : '💸 Нова витрата у гаманці',
+                    `${cat.icon} ${cat.name}: ${formatMoney(newTx.amount, isInc)}${newTx.note ? ' (' + newTx.note + ')' : ''}`
+                );
+            }
+            closeAddModal();
+            showToast(state.modalType === 'income' ? 'Дохід додано' : 'Витрату збережено');
+        }
+            });
+
+            if (updatedAlertMap) {
+                localStorage.setItem(NOTIF_ALERTED_KEY, JSON.stringify(alertedMap));
+            }
+        }
+
+        window.checkBudgetLimitAlerts = checkBudgetLimitAlerts;
+        window.sendSystemNotification = sendSystemNotification;
+
+        function showToast(message) {
+            const toast = document.getElementById('ios-toast');
+            const textEl = document.getElementById('ios-toast-text');
+            if (!toast || !textEl) return;
+
+            textEl.textContent = message;
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function updateStatusBarClock() {
+            const clockEl = document.getElementById('status-time');
+            if (!clockEl) return;
+            const now = new Date();
+            clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // Робимо функції доступними глобально для inline onclick атрибутів
+        window.switchTab = switchTab;
+        window.openAddModal = openAddModal;
+        window.openEditModal = openEditModal;
+        window.requestDeleteTransaction = requestDeleteTransaction;
+        window.closeConfirmModal = closeConfirmModal;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTheme();
+            updateCurrencyButton();
+            updateNotificationsUI();
+            updateStatusBarClock();
+            setInterval(updateStatusBarClock, 30000);
+
+            document.getElementById('header-subtitle').textContent = getMonthTitle(new Date());
+            renderAll();
+
+            // Перемикач валюти
+            document.getElementById('currency-btn').addEventListener('click', () => {
+                const order = ['UAH', 'EUR'];
+                const nextIdx = (order.indexOf(state.currency) + 1) % order.length;
+                state.currency = order[nextIdx];
+                saveState();
+                updateCurrencyButton();
+                renderAll();
+            });
+
+            // Перемикач теми
+            document.getElementById('theme-btn').addEventListener('click', () => {
+                state.darkMode = !state.darkMode;
+                saveState();
+                applyTheme();
+            });
+
+            // Контекстне меню (Експорт / Імпорт / Очищення)
+            const popover = document.getElementById('popover-menu');
+            const menuBtn = document.getElementById('reset-menu-btn');
+
+            document.getElementById('toggle-notifications-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                toggleSystemNotifications();
+            });
+
+            menuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                popover.classList.toggle('hidden');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!popover.contains(e.target) && !menuBtn.contains(e.target)) {
+                    popover.classList.add('hidden');
+                }
+            });
+
+            // Редагування курсу євро з меню
+            document.getElementById('edit-rate-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                openRateModal();
+            });
+
+            document.getElementById('cancel-rate-btn').addEventListener('click', closeRateModal);
+            document.getElementById('rate-modal-backdrop').addEventListener('click', closeRateModal);
+            document.getElementById('save-rate-btn').addEventListener('click', () => {
+                const rawVal = parseFloat(document.getElementById('eur-rate-input').value);
+                if (!rawVal || rawVal <= 0) {
+                    showToast('Введіть коректний курс');
+                    return;
+                }
+                state.eurRate = Math.round(rawVal * 100) / 100;
+                syncEurRateConfig();
+                saveState();
+                renderAll();
+                closeRateModal();
+                showToast(`Курс: 1 € = ${state.eurRate} ₴`);
+            });
+
+            document.getElementById('eur-rate-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('save-rate-btn').click();
+                }
+            });
+
+            // Експорт резервної копії у файл JSON
+            document.getElementById('export-backup-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                try {
+                    const backupPayload = {
+                        app: 'FinanceIOS',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        eurRate: state.eurRate,
+                        categories: state.categories,
+                        transactions: state.transactions,
+                        budgets: state.budgets
+                    };
+                    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const dateTag = new Date().toISOString().split('T')[0];
+                    a.href = url;
+                    a.download = `finance-backup-${dateTag}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('Копію збережено');
+                } catch (err) {
+                    showToast('Помилка експорту');
+                }
+            });
+
+            // Імпорт резервної копії з файлу JSON
+            const fileInput = document.getElementById('import-file-input');
+            document.getElementById('import-backup-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                fileInput.value = '';
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const imported = JSON.parse(event.target.result);
+                        if (!imported || !Array.isArray(imported.transactions)) {
+                            throw new Error('Невірний формат файлу');
+                        }
+                        state.transactions = imported.transactions;
+                        if (imported.categories && Array.isArray(imported.categories.expense) && Array.isArray(imported.categories.income)) {
+                            state.categories = imported.categories;
+                        }
+                        if (imported.budgets && typeof imported.budgets === 'object') {
+                            state.budgets = { ...DEFAULT_BUDGETS, ...imported.budgets };
+                        }
+                        if (imported.eurRate && imported.eurRate > 0) {
+                            state.eurRate = Number(imported.eurRate);
+                            syncEurRateConfig();
+                        }
+                        saveState();
+                        renderAll();
+                        showToast(`Імпортовано ${state.transactions.length} записів`);
+                    } catch (err) {
+                        showToast('Помилка читання файлу');
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            // Очистити всі дані
+            document.getElementById('clear-all-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                openConfirmModal(
+                    'Очистити всі дані?',
+                    'Усі транзакції буде видалено, а ліміти повернуто до стандартних значень.',
+                    'Очистити',
+                    () => {
+                        state.transactions = [];
+                        state.categories = cloneDefaultCategories();
+                        state.budgets = { ...DEFAULT_BUDGETS };
+                        saveState();
+                        renderAll();
+                        showToast('Всі дані очищено');
+                    }
+                );
+            });
+
+            // Навігація по місяцях в аналітиці
+            document.getElementById('prev-month-btn').addEventListener('click', () => {
+                state.analyticsMonthOffset -= 1;
+                renderAnalytics();
+            });
+
+            document.getElementById('next-month-btn').addEventListener('click', () => {
+                state.analyticsMonthOffset += 1;
+                renderAnalytics();
+            });
+
+            // Календар вибору місяця та року у вкладці Аналітика
+            document.getElementById('open-month-picker-btn').addEventListener('click', openMonthPicker);
+            document.getElementById('close-month-picker-btn').addEventListener('click', closeMonthPicker);
+            document.getElementById('month-picker-backdrop').addEventListener('click', closeMonthPicker);
+
+            document.getElementById('picker-prev-year-btn').addEventListener('click', () => {
+                state.pickerYear -= 1;
+                renderMonthPicker();
+            });
+
+            document.getElementById('picker-next-year-btn').addEventListener('click', () => {
+                state.pickerYear += 1;
+                renderMonthPicker();
+            });
+
+            document.getElementById('picker-today-btn').addEventListener('click', () => {
+                state.analyticsMonthOffset = 0;
+                renderAnalytics();
+                closeMonthPicker();
+            });
+
+            // Модальне вікно додавання операції
+            document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
+            document.getElementById('close-add-modal-btn').addEventListener('click', closeAddModal);
+            document.getElementById('add-modal-backdrop').addEventListener('click', closeAddModal);
+            document.getElementById('type-expense-btn').addEventListener('click', () => setModalType('expense'));
+            document.getElementById('type-income-btn').addEventListener('click', () => setModalType('income'));
+            document.getElementById('save-transaction-btn').addEventListener('click', saveTransaction);
+
+            // Керування категоріями (додавання / редагування / видалення)
+            document.getElementById('toggle-manage-categories-btn').addEventListener('click', () => {
+                state.isManagingCategories = !state.isManagingCategories;
+                renderModalCategories();
+            });
+            document.getElementById('cancel-cat-editor-btn').addEventListener('click', closeCategoryEditor);
+            document.getElementById('category-editor-backdrop').addEventListener('click', closeCategoryEditor);
+            document.getElementById('save-cat-editor-btn').addEventListener('click', saveCategoryFromEditor);
+            document.getElementById('cat-name-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveCategoryFromEditor();
+            });
+
+            document.getElementById('amount-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveTransaction();
+            });
+
+            // Модальне вікно бюджету
+            document.getElementById('cancel-budget-btn').addEventListener('click', closeBudgetModal);
+            document.getElementById('budget-modal-backdrop').addEventListener('click', closeBudgetModal);
+            document.getElementById('save-budget-btn').addEventListener('click', () => {
+                if (!state.editingBudgetCategoryId) return;
+                const val = Math.max(0, Math.round(parseFloat(document.getElementById('budget-limit-input').value) || 0));
+                const editedCatId = state.editingBudgetCategoryId;
+                state.budgets[editedCatId] = val;
+                saveState();
+                renderBudgets();
+                checkBudgetLimitAlerts(editedCatId);
+                closeBudgetModal();
+                showToast('Ліміт оновлено');
+            });
+
+            // Кнопка підтвердження у модальному вікні
+            document.getElementById('confirm-accept-btn').addEventListener('click', () => {
+                if (typeof pendingConfirmCallback === 'function') {
+                    pendingConfirmCallback();
+                }
+                closeConfirmModal();
+            });
+
+            // Керування модалкою хмарної синхронізації
+            document.getElementById('open-sync-action').addEventListener('click', () => {
+                popover.classList.add('hidden');
+                if (typeof window.openSyncModal === 'function') window.openSyncModal();
+            });
+            document.getElementById('close-sync-modal-btn').addEventListener('click', () => {
+                document.getElementById('sync-modal').classList.add('hidden');
+            });
+            document.getElementById('sync-modal-backdrop').addEventListener('click', () => {
+                document.getElementById('sync-modal').classList.add('hidden');
+            });
+            document.getElementById('save-sync-btn').addEventListener('click', () => {
+                if (typeof window.saveSyncSettings === 'function') window.saveSyncSettings();
+            });
+            document.getElementById('disable-sync-btn').addEventListener('click', () => {
+                if (typeof window.disableSyncSettings === 'function') window.disableSyncSettings();
+            });
+        });
+    </script>
+
+    <!-- Модуль хмарної синхронізації в реальному часі (з офлайн-кешем) -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+        import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
+
+        const FCM_VAPID_KEY = "BOGrs5XWXECi-zsJPnkW3ABflBpiuDQHx4jW_j7XlSzjxobuG2ZlUGiS72Liq_jfCMUWoCqC_ojks3wcwYsckV4";
+        const DEVICE_ID_KEY = "finance_ios_device_id_v1";
+        let currentDeviceId = localStorage.getItem(DEVICE_ID_KEY);
+        if (!currentDeviceId) {
+            currentDeviceId = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            localStorage.setItem(DEVICE_ID_KEY, currentDeviceId);
+        }
+        let fcmAppInstance = null;
+        let currentFcmToken = null;
+
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCCZBwdJLgzytjC4HmpoSGMBTBFTJVpgK8",
+            authDomain: "finoblik-34968.firebaseapp.com",
+            databaseURL: "https://finoblik-34968-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "finoblik-34968",
+            storageBucket: "finoblik-34968.firebasestorage.app",
+            messagingSenderId: "264406389429",
+            appId: "1:264406389429:web:43fd1e89af9913690f24fc",
+            measurementId: "G-Q0V8T0PMRV"
+        };
+
+        const SYNC_META_KEY = 'finance_ios_sync_meta_v1';
+        let cloudDb = null;
+        let cloudUser = null;
+        let unsubscribeCloud = null;
+        let isApplyingRemote = false;
+
+        function getSyncMeta() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SYNC_META_KEY));
+                if (saved && typeof saved.walletCode === 'string') {
+                    return saved;
+                }
+            } catch (e) {}
+            return { walletCode: '', customConfig: '', githubRepo: '', githubToken: '' };
+        }
+
+        function setSyncMeta(meta) {
+            localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+        }
+
+        function updateSyncStatusUI(text, colorClass) {
+            const statusEl = document.getElementById('popover-sync-status');
+            const dotEl = document.getElementById('popover-sync-dot');
+            if (statusEl) statusEl.textContent = text;
+            if (dotEl) dotEl.className = `w-2.5 h-2.5 rounded-full shrink-0 ${colorClass}`;
+        }
+
+        function resolveFirebaseConfig(customRaw) {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return { config: JSON.parse(__firebase_config), isBuiltIn: true };
+                } catch (e) {}
+            }
+            if (customRaw && customRaw.trim()) {
+                try {
+                    const cleaned = customRaw
+                        .replace(/const\s+firebaseConfig\s*=\s*/g, '')
+                        .replace(/;+\s*$/g, '')
+                        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+                    const parsed = JSON.parse(cleaned);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return { config: parsed, isBuiltIn: false };
+                    }
+                } catch (e) {}
+            }
+            return { config: DEFAULT_FIREBASE_CONFIG, isBuiltIn: true };
+        }
+
+        function getWalletDbRef(walletCode) {
+            const safeId = walletCode.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+            return ref(cloudDb, `synced_wallets/${safeId}`);
+        }
+
+        async function initCloudSync() {
+            if (unsubscribeCloud) {
+                unsubscribeCloud();
+                unsubscribeCloud = null;
+            }
+            cloudDb = null;
+            cloudUser = null;
+
+            const meta = getSyncMeta();
+            const resolved = resolveFirebaseConfig(meta.customConfig);
+
+            const customWrap = document.getElementById('sync-custom-config-wrap');
+            if (customWrap && resolved && resolved.isBuiltIn) {
+                customWrap.classList.add('hidden');
+            }
+
+            if (!meta.walletCode || !resolved) {
+                updateSyncStatusUI('Локально (вимкнено)', 'bg-slate-300 dark:bg-neutral-600');
+                return;
+            }
+
+            updateSyncStatusUI('Підключення...', 'bg-amber-400 animate-pulse');
+
+            try {
+                const existingApps = getApps();
+                for (const app of existingApps) {
+                    if (app.name === 'finance-sync-app') {
+                        await deleteApp(app);
+                    }
+                }
+
+                const app = initializeApp(resolved.config, 'finance-sync-app');
+                fcmAppInstance = app;
+                const auth = getAuth(app);
+                cloudDb = getDatabase(app);
+
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        cloudUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        cloudUser = cred.user;
+                    }
+                } catch (authErr) {
+                    console.warn('Анонімний вхід вимкнено у Firebase, спроба прямого підключення:', authErr?.code || authErr);
+                    cloudUser = { uid: 'guest' };
+                }
+
+                if (!cloudUser) return;
+
+                const walletRef = getWalletDbRef(meta.walletCode);
+
+                if (localStorage.getItem(NOTIF_PREF_KEY) === 'true' && 'Notification' in window && Notification.permission === 'granted') {
+                    window.registerFcmPushToken();
+                }
+
+                unsubscribeCloud = onValue(walletRef, (snapshot) => {
+                    updateSyncStatusUI(`Активна (${meta.walletCode})`, 'bg-[#34C759]');
+                    if (!snapshot.exists()) {
+                        window.pushStateToCloud();
+                        return;
+                    }
+
+                    const remote = snapshot.val();
+                    if (!remote || !remote.updatedAt) return;
+
+                    if (remote.updatedAt > (state.updatedAt || 0)) {
+                        const prevIds = new Set(state.transactions.map(t => t.id));
+                        const incomingTxs = Array.isArray(remote.transactions) ? remote.transactions : [];
+                        const newlyAddedTxs = incomingTxs.filter(t => !prevIds.has(t.id));
+
+                        isApplyingRemote = true;
+                        try {
+                            state.transactions = incomingTxs;
+                            if (remote.categories && remote.categories.expense && remote.categories.income) {
+                                state.categories = remote.categories;
+                            }
+                            if (remote.budgets) state.budgets = remote.budgets;
+                            if (remote.eurRate && remote.eurRate > 0) {
+                                state.eurRate = Number(remote.eurRate);
+                                syncEurRateConfig();
+                            }
+                            state.updatedAt = remote.updatedAt;
+                            saveState(true);
+                            renderAll();
+
+                            if (newlyAddedTxs.length > 0 && typeof window.sendSystemNotification === 'function') {
+                                const latest = newlyAddedTxs[0];
+                                const cat = getCategoryById(latest.categoryId);
+                                const isInc = latest.type === 'income';
+                                const title = newlyAddedTxs.length === 1
+                                    ? (isInc ? `💰 Новий дохід з іншого пристрою` : `💸 Нова витрата з іншого пристрою`)
+                                    : `🔄 Додано нових записів: ${newlyAddedTxs.length}`;
+                                const body = newlyAddedTxs.length === 1
+                                    ? `${cat.icon} ${cat.name}: ${formatMoney(latest.amount, isInc)}${latest.note ? ' (' + latest.note + ')' : ''}`
+                                    : `Останній запис: ${cat.icon} ${cat.name} — ${formatMoney(latest.amount, isInc)}`;
+                                window.sendSystemNotification(title, body, 'remote-sync-tx');
+                            }
+
+                            if (typeof window.checkBudgetLimitAlerts === 'function') {
+                                window.checkBudgetLimitAlerts();
+                            }
+                        } finally {
+                            isApplyingRemote = false;
+                        }
+                    }
+                }, (error) => {
+                    console.warn('Хмарна синхронізація недоступна (перевірте Regole у Firebase):', error?.code || error);
+                    cloudDb = null;
+                    if (error && (error.code === 'PERMISSION_DENIED' || String(error.message).includes('permission_denied'))) {
+                        updateSyncStatusUI('Немає прав у Firebase (Regole)', 'bg-[#FF3B30]');
+                    } else {
+                        updateSyncStatusUI('Помилка доступу до бази', 'bg-[#FF3B30]');
+                    }
+                });
+            } catch (err) {
+                console.warn('Не вдалося ініціалізувати хмарну базу:', err);
+                updateSyncStatusUI('Помилка налаштувань', 'bg-[#FF3B30]');
+            }
+        }
+
+        window.pushStateToCloud = async function () {
+            if (isApplyingRemote || !cloudDb || !cloudUser) return;
+            const meta = getSyncMeta();
+            if (!meta.walletCode) return;
+
+            try {
+                const walletRef = getWalletDbRef(meta.walletCode);
+                await set(walletRef, {
+                    transactions: state.transactions,
+                    categories: state.categories,
+                    budgets: state.budgets,
+                    eurRate: state.eurRate,
+                    updatedAt: state.updatedAt || Date.now()
+                });
+            } catch (e) {
+                console.warn('Запис збережено локально, синхронізується при появі інтернету', e);
+            }
+        };
+
+        window.openSyncModal = function () {
+            const meta = getSyncMeta();
+            document.getElementById('sync-wallet-code-input').value = meta.walletCode || '';
+            document.getElementById('sync-github-repo-input').value = meta.githubRepo || '';
+            document.getElementById('sync-github-token-input').value = meta.githubToken || '';
+            document.getElementById('sync-firebase-config-input').value = meta.customConfig || '';
+
+            const resolved = resolveFirebaseConfig(meta.customConfig);
+            const customWrap = document.getElementById('sync-custom-config-wrap');
+            if (customWrap) {
+                if (resolved && resolved.isBuiltIn) customWrap.classList.add('hidden');
+                else customWrap.classList.remove('hidden');
+            }
+
+            document.getElementById('sync-modal').classList.remove('hidden');
+        };
+
+        window.saveSyncSettings = async function () {
+            const code = document.getElementById('sync-wallet-code-input').value.trim();
+            const githubRepo = document.getElementById('sync-github-repo-input').value.trim();
+            const githubToken = document.getElementById('sync-github-token-input').value.trim();
+            const rawCfg = document.getElementById('sync-firebase-config-input').value.trim();
+
+            if (!code) {
+                showToast('Введіть спільний код гаманця');
+                return;
+            }
+
+            const resolved = resolveFirebaseConfig(rawCfg);
+            if (!resolved) {
+                showToast('Вставте коректний JSON конфігурації');
+                return;
+            }
+
+            setSyncMeta({ walletCode: code, customConfig: rawCfg, githubRepo, githubToken });
+            document.getElementById('sync-modal').classList.add('hidden');
+            showToast('Підключення синхронізації...');
+            await initCloudSync();
+        };
+
+        window.disableSyncSettings = function () {
+            if (unsubscribeCloud) {
+                unsubscribeCloud();
+                unsubscribeCloud = null;
+            }
+            cloudDb = null;
+            const prev = getSyncMeta();
+            setSyncMeta({ walletCode: '', customConfig: prev.customConfig, githubRepo: prev.githubRepo, githubToken: prev.githubToken });
+            updateSyncStatusUI('Локально (вимкнено)', 'bg-slate-300 dark:bg-neutral-600');
+            document.getElementById('sync-modal').classList.add('hidden');
+            showToast('Синхронізацію вимкнено');
+        };
+
+        window.registerFcmPushToken = async function () {
+            try {
+                if (!fcmAppInstance || !cloudDb || !('serviceWorker' in navigator)) return;
+                const meta = getSyncMeta();
+                if (!meta.walletCode) return;
+
+                const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+                const messaging = getMessaging(fcmAppInstance);
+                const token = await getToken(messaging, {
+                    vapidKey: FCM_VAPID_KEY,
+                    serviceWorkerRegistration: swReg
+                });
+
+                if (token) {
+                    currentFcmToken = token;
+                    const safeId = meta.walletCode.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                    await set(ref(cloudDb, `wallet_push_tokens/${safeId}/${currentDeviceId}`), {
+                        token,
+                        updatedAt: Date.now()
+                    });
+                }
+            } catch (e) {
+                console.warn('Не вдалося отримати FCM токен пристрою:', e);
+            }
+        };
+
+        window.triggerRemotePushAlert = async function (title, body) {
+            try {
+                if (!cloudDb) return;
+                const meta = getSyncMeta();
+                if (!meta.walletCode || !meta.githubRepo || !meta.githubToken) return;
+
+                const safeId = meta.walletCode.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                const snap = await get(ref(cloudDb, `wallet_push_tokens/${safeId}`));
+                if (!snap.exists()) return;
+
+                const devices = snap.val() || {};
+                const targetTokens = Object.entries(devices)
+                    .filter(([devId, info]) => devId !== currentDeviceId && info && info.token)
+                    .map(([, info]) => info.token);
+
+                if (targetTokens.length === 0) return;
+
+                await fetch(`https://api.github.com/repos/${meta.githubRepo}/dispatches`, {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${meta.githubToken}`,
+                        Accept: 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        event_type: 'send_finoblik_push',
+                        client_payload: { tokens: targetTokens, title, body }
+                    })
+                });
+            } catch (e) {
+                console.warn('Фоновий Push через GitHub не відправлено:', e);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
