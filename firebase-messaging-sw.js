@@ -16,9 +16,9 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || payload.data?.title || 'Фінанси iOS';
   const body = payload.notification?.body || payload.data?.body || 'Нове оновлення у гаманці';
-  self.registration.showNotification(title, {
-    body,
-    icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Crect x='34' y='52' width='112' height='76' rx='18' fill='%23ffffff'/%3E%3C/svg%3E",
-    tag: 'finoblik-bg-push'
-  });
+  //self.registration.showNotification(title, {
+  //  body,
+   // icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Crect x='34' y='52' width='112' height='76' rx='18' fill='%23ffffff'/%3E%3C/svg%3E",
+   // tag: 'finoblik-bg-push'
+  //});
 });
