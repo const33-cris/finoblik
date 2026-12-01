@@ -1,0 +1,59 @@
+name: Send Finoblik Push Notification
+
+on:
+repository_dispatch:
+types: [send_finoblik_push]
+
+jobs:
+send-push:
+runs-on: ubuntu-latest
+steps:
+- name: Send FCM Push via HTTP v1 API
+env:
+FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+run: |
+node -e '
+const crypto = require("crypto");
+async function run() {
+const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+const { tokens = [], title = "Фінанси iOS", body = "" } = JSON.parse(process.env.PAYLOAD_JSON || "{}");
+if (!tokens.length) return;
+
+          const b64 = (s) => Buffer.from(s).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+          const now = Math.floor(Date.now() / 1000);
+          const unsigned = `${b64(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64(JSON.stringify({
+            iss: sa.client_email,
+            scope: "https://www.googleapis.com/auth/firebase.messaging",
+            aud: "https://oauth2.googleapis.com/token",
+            iat: now,
+            exp: now + 3600
+          }))}`;
+          const sign = crypto.createSign("RSA-SHA256");
+          sign.update(unsigned);
+          const sig = sign.sign(sa.private_key, "base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+          const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${unsigned}.${sig}`
+          });
+          const { access_token } = await tokenRes.json();
+
+          const endpoint = `https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`;
+          for (const token of tokens) {
+            await fetch(endpoint, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: {
+                  token,
+                  notification: { title, body },
+                  apns: { payload: { aps: { sound: "default" } } }
+                }
+              })
+            });
+          }
+        }
+        run().catch(e => { console.error(e); process.exit(1); });
+      '
