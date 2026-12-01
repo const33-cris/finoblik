@@ -1998,28 +1998,8 @@
             }
         }
 
-        async function sendSystemNotification(title, body, tag = 'finance-ios-alert') {
-            if (!isNotificationsEnabled()) return;
-            const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Crect x='34' y='52' width='112' height='76' rx='18' fill='%23ffffff'/%3E%3C/svg%3E";
-
-            try {
-                if ('serviceWorker' in navigator) {
-                    const reg = await navigator.serviceWorker.getRegistration();
-                    if (reg && reg.showNotification) {
-                        await reg.showNotification(title, {
-                            body,
-                            icon: iconSvg,
-                            badge: iconSvg,
-                            tag,
-                            renotify: true
-                        });
-                        return;
-                    }
-                }
-                new Notification(title, { body, icon: iconSvg, tag });
-            } catch (e) {
-                console.warn('Не вдалося показати системне сповіщення:', e);
-            }
+       async function sendSystemNotification(title, body, tag = 'finance-ios-alert') {
+            return;
         }
 
         function checkBudgetLimitAlerts(onlyCategoryId = null) {
